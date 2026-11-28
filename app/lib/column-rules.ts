@@ -55,10 +55,13 @@ export function testRules<T extends Pick<ColumnRule, "id" | "phrases" | "areaCod
 }
 
 /** ¿El anuncio coincide con la palabra o id de la regla? (misma comparación que el servidor). */
+// Separa letras de números para que «120» coincida con «CE120» (pero no con «1200»).
+const adWords = (value: string) => fold(value.replace(/(\p{L})(\d)/gu, "$1 $2").replace(/(\d)(\p{L})/gu, "$1 $2"));
+
 export function adMatches(adMatch: string, ad: Pick<AdSource, "sourceId" | "headline" | "body" | "sourceUrl">): boolean {
   if (!adMatch.trim()) return false;
   if (ad.sourceId && ad.sourceId === adMatch.trim()) return true;
-  const target = fold(adMatch);
-  const text = fold([ad.headline, ad.body, ad.sourceUrl].filter(Boolean).join(" "));
+  const target = adWords(adMatch);
+  const text = adWords([ad.headline, ad.body, ad.sourceUrl].filter(Boolean).join(" "));
   return Boolean(target && text) && ` ${text} `.includes(` ${target} `);
 }

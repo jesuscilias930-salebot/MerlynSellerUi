@@ -34,6 +34,8 @@ import { adMatches } from '../app/lib/column-rules.ts';
 test('reglas por anuncio: palabra del anuncio o su id; no se prueban con texto', () => {
   const ad = { sourceId: '120211', headline: 'Caja Emprendedora 120 pares', body: null, sourceUrl: null };
   assert.equal(adMatches('120', ad), true);
+  assert.equal(adMatches('120', { sourceId: '', headline: 'CE120 - Video 2 Mostrando caja 2', body: '', sourceUrl: '' }), true);
+  assert.equal(adMatches('120', { sourceId: '', headline: 'Caja 1200 pares', body: '', sourceUrl: '' }), false);
   assert.equal(adMatches('120211', ad), true);
   assert.equal(adMatches('12', ad), false, 'palabras completas');
   assert.equal(adMatches('hoodie', ad), false);
