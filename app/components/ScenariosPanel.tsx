@@ -144,6 +144,7 @@ const emptyScenario = (): Draft => {
     templateTrigger: null,
     campaign: null,
     boardId: null,
+    adFallback: null,
     steps: [message, end],
   };
 };
@@ -206,6 +207,7 @@ function FlowBuilder({
           templateTrigger: initial.templateTrigger ?? null,
           campaign: initial.campaign ?? null,
           boardId: initial.boardId ?? null,
+          adFallback: initial.adFallback ?? null,
           steps: initial.steps,
         }
       : initialDraft || emptyScenario(),
@@ -611,6 +613,11 @@ function FlowBuilder({
     });
   };
   const saveScenario = async (closeSettings = false) => {
+    if (value.adFallback && !value.adFallback.adMatch.trim()) {
+      setSaveError("Escribe la palabra o el id del anuncio de este respaldo de campaña.");
+      setSettingsOpen(true);
+      return false;
+    }
     if (value.templateTrigger && !value.templateTrigger.templateId) {
       setSaveError("Elige la plantilla que inicia este escenario.");
       setSettingsOpen(true);
@@ -623,8 +630,10 @@ function FlowBuilder({
         {
           ...value,
           campaign: value.campaign?.trim() || null,
+          adFallback: value.adFallback ? { adMatch: value.adFallback.adMatch.trim() } : null,
           aiDescription: value.aiDescription?.trim() || null,
-          triggerExamples: triggerText
+          // El respaldo de campaña no lleva frases: lo inicia el anuncio.
+          triggerExamples: value.adFallback ? [] : triggerText
             .split("\n")
             .map((item) => item.trim())
             .filter(Boolean),
@@ -1278,11 +1287,13 @@ function FlowBuilder({
               <ScenarioTemplateTriggerField
                 templates={whatsAppTemplates}
                 value={value.templateTrigger ?? null}
-                onChange={(templateTrigger) => setValue({ ...value, templateTrigger })}
+                onChange={(templateTrigger) => setValue((current) => ({ ...current, templateTrigger }))}
                 triggerText={triggerText}
                 onTriggerTextChange={setTriggerText}
+                adFallback={value.adFallback ?? null}
+                onAdFallbackChange={(adFallback) => setValue((current) => ({ ...current, adFallback }))}
               />
-              <label>
+              {!value.adFallback && <label>
                 {value.templateTrigger ? "Respuestas que lo inician (opcional)" : "Frases que inician el flujo"}
                 <textarea
                   value={triggerText}
@@ -1290,7 +1301,7 @@ function FlowBuilder({
                   placeholder={value.templateTrigger ? "Sí, la quiero\n(vacío = cualquier respuesta a la plantilla)" : "Hacen envíos\nEnvían a Veracruz"}
                   required={!value.templateTrigger}
                 />
-              </label>
+              </label>}
               <label>
                 Descripción para la IA
                 <textarea
@@ -1504,16 +1515,18 @@ function FlowBuilder({
               }}
             >
               <span className="wf-start-icon" aria-hidden="true">⚡</span>
-              <b>{value.templateTrigger ? `Responde a la plantilla «${value.templateTrigger.templateName || "sin elegir"}»` : "Cuando el cliente escribe"}</b>
+              <b>{value.adFallback ? `Respaldo del anuncio «${value.adFallback.adMatch || "sin elegir"}»` : value.templateTrigger ? `Responde a la plantilla «${value.templateTrigger.templateName || "sin elegir"}»` : "Cuando el cliente escribe"}</b>
               <div>
-                {triggerPreview.length ? (
+                {value.adFallback ? (
+                  <em>Primer mensaje del anuncio que nada más atiende</em>
+                ) : triggerPreview.length ? (
                   triggerPreview.slice(0, 2).map((item) => <q key={item}>{item}</q>)
                 ) : (
                   <em>{value.templateTrigger ? "Cualquier respuesta" : "Sin frases de inicio"}</em>
                 )}
               </div>
               <button type="button" onClick={() => setSettingsOpen(true)}>
-                {triggerPreview.length > 2
+                {value.adFallback ? "Editar anuncio" : triggerPreview.length > 2
                   ? `+${triggerPreview.length - 2} · Editar frases`
                   : "Editar frases"}
               </button>
@@ -2259,6 +2272,7 @@ const draftFromChoice = (choice: NewScenarioChoice): Draft => ({
   templateTrigger: null,
   campaign: null,
   boardId: null,
+  adFallback: null,
   steps: instantiateSteps(choice.template, stepId),
 });
 
@@ -2308,7 +2322,7 @@ export function ScenariosPanel({
     if ((campaign || null) === (scenario.campaign || null)) return;
     setMovingCampaignId(scenario.id); setDuplicateError("");
     try {
-      await onSave({ name: scenario.name, isActive: scenario.isActive, triggerExamples: scenario.triggerExamples, aiDescription: scenario.aiDescription || null, priority: scenario.priority, canInterrupt: scenario.canInterrupt, quoteBundle: scenario.quoteBundle ?? null, templateTrigger: scenario.templateTrigger ?? null, campaign, boardId: scenario.boardId ?? null, steps: scenario.steps }, scenario.id);
+      await onSave({ name: scenario.name, isActive: scenario.isActive, triggerExamples: scenario.triggerExamples, aiDescription: scenario.aiDescription || null, priority: scenario.priority, canInterrupt: scenario.canInterrupt, quoteBundle: scenario.quoteBundle ?? null, templateTrigger: scenario.templateTrigger ?? null, campaign, boardId: scenario.boardId ?? null, adFallback: scenario.adFallback ?? null, steps: scenario.steps }, scenario.id);
     } catch (error) { setDuplicateError(error instanceof Error ? error.message : "No se pudo cambiar la campaña."); }
     finally { setMovingCampaignId(null); }
   };
@@ -2442,6 +2456,7 @@ export function ScenariosPanel({
                   Abrir en el lienzo →
                 </small>
                 <span className="scenario-card-triggers">
+ {scenario.adFallback && <span className="scenario-card-template" title="Lo inicia el primer mensaje de este anuncio que nada más atiende">📣 Respaldo · {scenario.adFallback.adMatch}</span>}
                   {scenario.templateTrigger && <span className="scenario-card-template" title="Solo lo inicia una respuesta a esta plantilla">📨 {scenario.templateTrigger.templateName}{scenario.triggerExamples.length ? "" : " · cualquier respuesta"}</span>}
                   {scenario.triggerExamples.slice(0, 3).map((item) => (
                     <q key={item}>{item}</q>
