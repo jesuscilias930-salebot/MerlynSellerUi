@@ -1,11 +1,13 @@
+import type { QuoteBundleRef } from "./types";
+
 /** «Si llega este mensaje (y el número es de esta lada) → mover a esta columna». */
-export type ColumnRule = { id: string; name: string; phrases: string[]; areaCodes?: string[]; matchMode: "contains" | "exact"; columnId: string; columnName?: string; isActive: boolean; position: number; /** Anuncio de origen: palabra del título/texto o id del anuncio. */ adMatch?: string | null };
+export type ColumnRule = { id: string; name: string; phrases: string[]; areaCodes?: string[]; matchMode: "contains" | "exact"; columnId: string; columnName?: string; isActive: boolean; position: number; /** Anuncio de origen: palabra del título/texto o id del anuncio. */ adMatch?: string | null; /** Paquete con el que abre el cotizador del chat que mueve. */ quoteBundle?: QuoteBundleRef | null };
 /** Anuncio que trajo chats (clic a WhatsApp). */
 export type AdSource = { sourceId: string | null; headline: string | null; body: string | null; sourceUrl: string | null; leads: number; lastAt: string };
-export type ColumnRuleDraft = { name: string; phrases: string; areaCodes: string; matchMode: "contains" | "exact"; columnId: string; isActive: boolean; adMatch: string };
+export type ColumnRuleDraft = { name: string; phrases: string; areaCodes: string; matchMode: "contains" | "exact"; columnId: string; isActive: boolean; adMatch: string; quoteBundle: QuoteBundleRef | null };
 
-export const emptyRuleDraft = (columnId = ""): ColumnRuleDraft => ({ name: "", phrases: "", areaCodes: "", matchMode: "contains", columnId, isActive: true, adMatch: "" });
-export const draftFromRule = (rule: ColumnRule): ColumnRuleDraft => ({ name: rule.name, phrases: rule.phrases.join("\n"), areaCodes: (rule.areaCodes || []).join(", "), matchMode: rule.matchMode, columnId: rule.columnId, isActive: rule.isActive, adMatch: rule.adMatch || "" });
+export const emptyRuleDraft = (columnId = ""): ColumnRuleDraft => ({ name: "", phrases: "", areaCodes: "", matchMode: "contains", columnId, isActive: true, adMatch: "", quoteBundle: null });
+export const draftFromRule = (rule: ColumnRule): ColumnRuleDraft => ({ name: rule.name, phrases: rule.phrases.join("\n"), areaCodes: (rule.areaCodes || []).join(", "), matchMode: rule.matchMode, columnId: rule.columnId, isActive: rule.isActive, adMatch: rule.adMatch || "", quoteBundle: rule.quoteBundle ?? null });
 export const splitPhrases = (text: string) => text.split(/\n|,/).map(item => item.trim().replace(/\s+/g, " ")).filter(Boolean);
 /** Ladas separadas por coma, espacio o renglón; se quitan signos y paréntesis. */
 export const splitAreaCodes = (text: string) => [...new Set(text.split(/[\s,;]+/).map(item => item.replace(/\D/g, "")).filter(Boolean))];
@@ -22,7 +24,7 @@ export function ruleIssues(draft: ColumnRuleDraft): string[] {
     !draft.columnId ? "Elige la columna a la que se moverá." : "",
   ].filter(Boolean);
 }
-export const rulePayload = (draft: ColumnRuleDraft) => ({ name: draft.name.trim(), phrases: splitPhrases(draft.phrases), areaCodes: splitAreaCodes(draft.areaCodes), matchMode: draft.matchMode, columnId: draft.columnId, isActive: draft.isActive, adMatch: (draft.adMatch || "").trim() || null });
+export const rulePayload = (draft: ColumnRuleDraft) => ({ name: draft.name.trim(), phrases: splitPhrases(draft.phrases), areaCodes: splitAreaCodes(draft.areaCodes), matchMode: draft.matchMode, columnId: draft.columnId, isActive: draft.isActive, adMatch: (draft.adMatch || "").trim() || null, quoteBundle: draft.quoteBundle ?? null });
 
 /** Número nacional de 10 dígitos de un teléfono mexicano (igual que el servidor). */
 export function nationalNumber(phone: string) {

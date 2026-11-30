@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { request } from "../lib/api";
 import { addAdTerm, adMatches, draftFromRule, emptyRuleDraft, nationalNumber, ruleIssues, rulePayload, testRules, type AdSource, type ColumnRule, type ColumnRuleDraft } from "../lib/column-rules";
 import type { LeadColumn } from "../lib/types";
+import { ScenarioQuoteBundleField } from "./QuoteBundlePicker";
 
 /** WhatsApp → Mover a columna por mensaje. */
 export function ColumnRulesPanel({ columns }: { columns: Pick<LeadColumn, "id" | "name">[] }) {
@@ -85,6 +86,7 @@ export function ColumnRulesPanel({ columns }: { columns: Pick<LeadColumn, "id" |
         <label>Mover a la columna<select value={editing.draft.columnId} onChange={event => set({ columnId: event.target.value })}><option value="">Elige una columna</option>{columns.map(column => <option key={column.id} value={column.id}>{column.name}</option>)}</select></label>
         <label className="column-rule-check"><input type="checkbox" checked={editing.draft.isActive} onChange={event => set({ isActive: event.target.checked })} /> Activa</label>
       </div>
+      <ScenarioQuoteBundleField value={editing.draft.quoteBundle} onChange={quoteBundle => set({ quoteBundle })} hint="Al mover el chat, el cotizador abrirá con este paquete (y se muestra junto al nombre del cliente). «Sin paquete» deja el que ya tenga. Si después lo atiende un escenario con su propio paquete, gana el del escenario." />
       <small className="column-rule-hint">No importan mayúsculas, acentos ni signos. «Contiene» busca palabras completas: «precio» coincide con «¿qué precio tiene?» pero no con «preciosos». La lada se compara con números de México (+52); los chats de Messenger e Instagram no tienen lada.</small>
       {issues.length > 0 && (editing.draft.name.trim() || editing.draft.phrases.trim() || editing.draft.areaCodes.trim() || editing.draft.adMatch.trim()) && <p className="column-rules-error">{issues[0]}</p>}
       <div className="column-rule-actions"><button type="button" disabled={busy} onClick={() => setEditing(null)}>Cancelar</button><button type="submit" className="primary-action" disabled={busy || issues.length > 0}>{busy ? "Guardando…" : "Guardar regla"}</button></div>
@@ -92,7 +94,7 @@ export function ColumnRulesPanel({ columns }: { columns: Pick<LeadColumn, "id" |
     {rules === null ? <p>Cargando reglas…</p> : rules.length === 0 && !editing ? <div className="column-rules-empty"><b>Aún no tienes reglas.</b><span>Crea una para mover automáticamente a los leads que escriben ciertas frases.</span></div> : <>
       <ol className="column-rule-list">{rules.map((rule, index) => <li key={rule.id} className={rule.isActive ? "" : "inactive"}>
         <div><strong>{rule.name}</strong>{!rule.isActive && <span className="column-rule-badge">Pausada</span>}
-          <p>{rule.adMatch && <>Si llegó por un anuncio con <q>{rule.adMatch}</q>{rule.phrases.length || rule.areaCodes?.length ? " y " : " (cualquier mensaje)"}</>}{rule.adMatch && !rule.phrases.length ? "" : rule.phrases.length ? <>Si el mensaje {rule.matchMode === "exact" ? "es exactamente" : "contiene"} {rule.phrases.map(phrase => <q key={phrase}>{phrase}</q>)}</> : "Cualquier mensaje"}{rule.areaCodes?.length ? <> {rule.phrases.length ? "y" : "de"} lada {rule.areaCodes.map(code => <q key={code} className="area-code">{code}</q>)}</> : null} → <b>{rule.columnName || "columna"}</b></p></div>
+          <p>{rule.adMatch && <>Si llegó por un anuncio con <q>{rule.adMatch}</q>{rule.phrases.length || rule.areaCodes?.length ? " y " : " (cualquier mensaje)"}</>}{rule.adMatch && !rule.phrases.length ? "" : rule.phrases.length ? <>Si el mensaje {rule.matchMode === "exact" ? "es exactamente" : "contiene"} {rule.phrases.map(phrase => <q key={phrase}>{phrase}</q>)}</> : "Cualquier mensaje"}{rule.areaCodes?.length ? <> {rule.phrases.length ? "y" : "de"} lada {rule.areaCodes.map(code => <q key={code} className="area-code">{code}</q>)}</> : null} → <b>{rule.columnName || "columna"}</b>{rule.quoteBundle ? <> · cotiza con <b>{rule.quoteBundle.name}</b></> : null}</p></div>
         <div className="column-rule-buttons">
           <button type="button" aria-label="Subir prioridad" disabled={busy || index === 0} onClick={() => moveRule(index, -1)}>▲</button>
           <button type="button" aria-label="Bajar prioridad" disabled={busy || index === rules.length - 1} onClick={() => moveRule(index, 1)}>▼</button>

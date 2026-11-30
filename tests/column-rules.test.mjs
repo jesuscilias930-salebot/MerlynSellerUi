@@ -5,7 +5,7 @@ import { nationalNumber, ruleIssues, rulePayload, splitPhrases, testRules } from
 test('separa frases por renglón o coma y valida', () => {
   assert.deepEqual(splitPhrases('precio de mayoreo\n distribuidor , ,'), ['precio de mayoreo', 'distribuidor']);
   assert.deepEqual(ruleIssues({ name: '', phrases: '', areaCodes: '', matchMode: 'contains', columnId: '', isActive: true }).length, 3);
-  assert.deepEqual(rulePayload({ name: ' Mayoreo ', phrases: 'a, b', areaCodes: '272, (278) 272', matchMode: 'exact', columnId: 'c', isActive: false }), { name: 'Mayoreo', phrases: ['a', 'b'], areaCodes: ['272', '278'], matchMode: 'exact', columnId: 'c', isActive: false, adMatch: null });
+  assert.deepEqual(rulePayload({ name: ' Mayoreo ', phrases: 'a, b', areaCodes: '272, (278) 272', matchMode: 'exact', columnId: 'c', isActive: false }), { name: 'Mayoreo', phrases: ['a', 'b'], areaCodes: ['272', '278'], matchMode: 'exact', columnId: 'c', isActive: false, adMatch: null, quoteBundle: null });
 });
 
 test('prueba un mensaje como lo hará el servidor', () => {
@@ -51,4 +51,9 @@ test('varios anuncios en una regla: basta con uno', () => {
   assert.equal(adMatches('CE120, 999', ad('Otro', '999')), true, 'por id');
   assert.equal(addAdTerm('CE120', '999'), 'CE120, 999');
   assert.equal(addAdTerm('CE120, 999', '999'), 'CE120, 999');
+});
+
+test('la regla guarda el paquete del cotizador', () => {
+  const draft = { name: 'CE120', phrases: '', areaCodes: '', matchMode: 'contains', columnId: 'c', isActive: true, adMatch: 'CE120', quoteBundle: { id: '12', name: 'Caja 120' } };
+  assert.deepEqual(rulePayload(draft).quoteBundle, { id: '12', name: 'Caja 120' });
 });

@@ -38,7 +38,7 @@ export function QuoteBundlePicker({ value, onChange }: { value: QuoteBundleRef |
 }
 
 /** Campo del escenario: el paquete con el que abrirá el cotizador de los chats que lo activen. */
-export function ScenarioQuoteBundleField({ value, onChange }: { value: QuoteBundleRef | null; onChange: (bundle: QuoteBundleRef | null) => void }) {
+export function ScenarioQuoteBundleField({ value, onChange, hint = "Cuando este escenario se active, el chat mostrará este paquete junto al nombre y el cotizador abrirá con él." }: { value: QuoteBundleRef | null; onChange: (bundle: QuoteBundleRef | null) => void; hint?: string }) {
   const { bundles, loading, error, retry } = useControlBundles(true);
   const known = !value || bundles.some(bundle => String(bundle.id) === value.id);
   return <label className="scenario-quote-bundle">
@@ -48,7 +48,7 @@ export function ScenarioQuoteBundleField({ value, onChange }: { value: QuoteBund
       {!known && value && <option value={value.id}>{value.name}</option>}
       {bundles.map(bundle => <option key={bundle.id} value={String(bundle.id)}>{bundle.name}</option>)}
     </select>
-    <small>Cuando este escenario se active, el chat mostrará este paquete junto al nombre y el cotizador abrirá con él.</small>
+    <small>{hint}</small>
     {error && <small role="alert">{error} <button type="button" onClick={retry}>Reintentar</button></small>}
   </label>;
 }
