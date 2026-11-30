@@ -17,6 +17,7 @@ import { AudioRecorder } from "./AudioRecorder";
 import { QuoteNoteGenerator } from "./QuoteNoteGenerator";
 import { StoreOrders } from "./StoreOrders";
 import { ChatSaleModal } from "./ChatSaleModal";
+import { ChatPurchaseName } from "./ChatPurchaseName";
 import { CtaUrlCard } from "./CtaUrlCard";
 import { InteractiveOptionsCard } from "./InteractiveOptionsCard";
 import { InventoryQuickSearch } from "./InventoryQuickSearch";
@@ -260,7 +261,7 @@ const attachTools = <div className="tool-file-cards"><label><b>PDF</b><small>Doc
       <header className="chat-header">
         {(onMobileBack || onClose) && <button className="mobile-chat-control" type="button" aria-label="Volver a conversaciones" onClick={onMobileBack || onClose}><ChatIcon name="back" /></button>}
         <b className="avatar has-channel-badge">{chat ? initials(contactName(chat)) : "M"}{chat && <ChannelBadge contact={chat} />}</b>
-        <div className="chat-title"><h2><span className="chat-title-name">{chat ? contactName(chat) : "Merlyn Seller"}</span>{chat && props.onQuoteBundleChange && <QuoteBundlePicker key={chat.id} value={chatQuoteBundle(chat)} onChange={props.onQuoteBundleChange} />}</h2><small>{chat ? contactDetail(chat) : "Tu espacio de atención al cliente"}</small></div>
+        <div className="chat-title"><h2>{chat ? <ChatPurchaseName key={chat.id} chat={chat} name={contactName(chat)} /> : <span className="chat-title-name">Merlyn Seller</span>}{chat && props.onQuoteBundleChange && <QuoteBundlePicker key={chat.id} value={chatQuoteBundle(chat)} onChange={props.onQuoteBundleChange} />}</h2><small>{chat ? contactDetail(chat) : "Tu espacio de atención al cliente"}</small></div>
         {chat && <div className="inbox-chat-header-actions">
           <div className="inbox-options-anchor" ref={inventoryRef}>
             <button className="inbox-icon-button inbox-inventory-trigger" type="button" title="Buscar disponibilidad en inventario" aria-label="Buscar disponibilidad en inventario" aria-expanded={inventoryOpen} onClick={() => setInventoryOpen(value => !value)}><ChatIcon name="inventory" /><span>Inventario</span></button>
