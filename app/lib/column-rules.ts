@@ -58,10 +58,19 @@ export function testRules<T extends Pick<ColumnRule, "id" | "phrases" | "areaCod
 // Separa letras de números para que «120» coincida con «CE120» (pero no con «1200»).
 const adWords = (value: string) => fold(value.replace(/(\p{L})(\d)/gu, "$1 $2").replace(/(\d)(\p{L})/gu, "$1 $2"));
 
+/** Anuncios de una regla: separados por coma o renglón; basta con que coincida uno. */
+export const adTerms = (adMatch: string) => adMatch.split(/[,\n]/).map(term => term.trim()).filter(Boolean);
+/** Agrega un anuncio (si no está) a la lista de la regla. */
+export const addAdTerm = (adMatch: string, term: string) => {
+  const terms = adTerms(adMatch);
+  return terms.includes(term) ? terms.join(", ") : [...terms, term].join(", ");
+};
+
 export function adMatches(adMatch: string, ad: Pick<AdSource, "sourceId" | "headline" | "body" | "sourceUrl">): boolean {
-  if (!adMatch.trim()) return false;
-  if (ad.sourceId && ad.sourceId === adMatch.trim()) return true;
-  const target = adWords(adMatch);
   const text = adWords([ad.headline, ad.body, ad.sourceUrl].filter(Boolean).join(" "));
-  return Boolean(target && text) && ` ${text} `.includes(` ${target} `);
+  return adTerms(adMatch).some(term => {
+    if (ad.sourceId && ad.sourceId === term) return true;
+    const target = adWords(term);
+    return Boolean(target && text) && ` ${text} `.includes(` ${target} `);
+  });
 }

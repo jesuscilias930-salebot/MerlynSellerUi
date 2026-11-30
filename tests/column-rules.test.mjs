@@ -30,7 +30,7 @@ test('prueba por lada como el servidor', () => {
   assert.deepEqual(ruleIssues({ name: 'x', phrases: '', areaCodes: '272', matchMode: 'contains', columnId: 'c', isActive: true }), []);
 });
 
-import { adMatches } from '../app/lib/column-rules.ts';
+import { adMatches, addAdTerm } from '../app/lib/column-rules.ts';
 test('reglas por anuncio: palabra del anuncio o su id; no se prueban con texto', () => {
   const ad = { sourceId: '120211', headline: 'Caja Emprendedora 120 pares', body: null, sourceUrl: null };
   assert.equal(adMatches('120', ad), true);
@@ -41,4 +41,14 @@ test('reglas por anuncio: palabra del anuncio o su id; no se prueban con texto',
   assert.equal(adMatches('hoodie', ad), false);
   assert.deepEqual(ruleIssues({ name: 'Anuncio 120', phrases: '', areaCodes: '', matchMode: 'contains', columnId: 'c', isActive: true, adMatch: '120' }), []);
   assert.equal(testRules([{ id: 'a', phrases: [], areaCodes: [], matchMode: 'contains', isActive: true, adMatch: '120' }], 'hola'), null);
+});
+
+test('varios anuncios en una regla: basta con uno', () => {
+  const ad = (headline, sourceId = '') => ({ sourceId, headline, body: '', sourceUrl: '' });
+  assert.equal(adMatches('CE120, CE240', ad('CE240 - Video 1')), true);
+  assert.equal(adMatches('CE120\nCE240', ad('CE120 - Video 4')), true);
+  assert.equal(adMatches('CE120, CE240', ad('Hoodies S25')), false);
+  assert.equal(adMatches('CE120, 999', ad('Otro', '999')), true, 'por id');
+  assert.equal(addAdTerm('CE120', '999'), 'CE120, 999');
+  assert.equal(addAdTerm('CE120, 999', '999'), 'CE120, 999');
 });

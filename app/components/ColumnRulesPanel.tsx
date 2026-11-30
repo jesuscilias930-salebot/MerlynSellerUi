@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { request } from "../lib/api";
-import { adMatches, draftFromRule, emptyRuleDraft, nationalNumber, ruleIssues, rulePayload, testRules, type AdSource, type ColumnRule, type ColumnRuleDraft } from "../lib/column-rules";
+import { addAdTerm, adMatches, draftFromRule, emptyRuleDraft, nationalNumber, ruleIssues, rulePayload, testRules, type AdSource, type ColumnRule, type ColumnRuleDraft } from "../lib/column-rules";
 import type { LeadColumn } from "../lib/types";
 
 /** WhatsApp → Mover a columna por mensaje. */
@@ -67,11 +67,11 @@ export function ColumnRulesPanel({ columns }: { columns: Pick<LeadColumn, "id" |
     {error && <p className="column-rules-error" role="alert">{error}</p>}
     {editing && <form className="column-rule-form" onSubmit={event => { event.preventDefault(); void save(); }}>
       <label>Nombre de la regla<input autoFocus value={editing.draft.name} maxLength={80} placeholder="Ej. Interesados en mayoreo" onChange={event => set({ name: event.target.value })} /></label>
-      <label>Si llegó por un anuncio que contiene <small>(opcional · una palabra del título del anuncio, p. ej. 120, o elige uno abajo · con anuncio, sus frases son opcionales: aplica a cualquier primer mensaje)</small>
-        <input value={editing.draft.adMatch} maxLength={120} placeholder="Ej. 120" onChange={event => set({ adMatch: event.target.value })} /></label>
+      <label>Si llegó por un anuncio que contiene <small>(opcional · una palabra del título del anuncio, p. ej. CE120; varios separados por coma: CE120, CE240 · o toca anuncios abajo para agregarlos · con anuncio, sus frases son opcionales: aplica a cualquier primer mensaje)</small>
+        <input value={editing.draft.adMatch} maxLength={500} placeholder="Ej. CE120, CE240" onChange={event => set({ adMatch: event.target.value })} /></label>
       {ads && ads.length > 0 && <div className="column-rule-ads" aria-label="Anuncios recientes">
-        <small>Anuncios que te han traído chats (90 días) · toca uno para usar su id:</small>
-        {ads.slice(0, 8).map(ad => <button type="button" key={ad.sourceId || ad.headline || ad.lastAt} className={editing.draft.adMatch.trim() && adMatches(editing.draft.adMatch, ad) ? "selected" : ""} onClick={() => ad.sourceId && set({ adMatch: ad.sourceId })} title={ad.body || ""}>
+        <small>Anuncios que te han traído chats (90 días) · toca uno para agregar su id:</small>
+        {ads.slice(0, 8).map(ad => <button type="button" key={ad.sourceId || ad.headline || ad.lastAt} className={editing.draft.adMatch.trim() && adMatches(editing.draft.adMatch, ad) ? "selected" : ""} onClick={() => ad.sourceId && set({ adMatch: addAdTerm(editing.draft.adMatch, ad.sourceId) })} title={ad.body || ""}>
           📣 {ad.headline || "Anuncio sin título"} <em>{ad.leads} {ad.leads === 1 ? "lead" : "leads"}</em>
         </button>)}
         {editing.draft.adMatch.trim() && <small>{ads.filter(ad => adMatches(editing.draft.adMatch, ad)).length} de estos anuncios coinciden.</small>}
