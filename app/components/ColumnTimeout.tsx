@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { request } from "../lib/api";
-import { timeoutDraft, timeoutMinutes, timeoutSummary, type ColumnTimeout as Timeout, type WaitUnit } from "../lib/follow-ups";
+import { timeoutDraft, timeoutMinutes, timeoutSummary, type ColumnTimeout as Timeout, type TimeoutStart, type WaitUnit } from "../lib/follow-ups";
 import type { LeadBoardSummary, LeadColumn } from "../lib/types";
 
 // Lista compartida por todas las columnas del tablero.
@@ -47,7 +47,7 @@ export function ColumnTimeout({ column, columns, boards = [], onSaved }: { colum
     if (!draft.targetColumnId) { setError("Elige la columna a la que se moverá."); return; }
     setSaving(true); setError("");
     try {
-      const saved = await request<Timeout>(`/column-timeouts/columns/${column.id}`, { method: "PUT", body: JSON.stringify({ isActive: draft.isActive, waitMinutes: wait.minutes, targetColumnId: draft.targetColumnId }) });
+      const saved = await request<Timeout>(`/column-timeouts/columns/${column.id}`, { method: "PUT", body: JSON.stringify({ isActive: draft.isActive, waitMinutes: wait.minutes, targetColumnId: draft.targetColumnId, startFrom: draft.startFrom }) });
       const items = await load(true).catch(() => [] as Timeout[]);
       publish(items.some(item => item.id === saved.id) ? items : [...items, saved]);
       setOpen(false);
@@ -74,8 +74,15 @@ export function ColumnTimeout({ column, columns, boards = [], onSaved }: { colum
         <span>Si no responde en</span>
         <input type="number" min={1} value={draft.waitValue} aria-label="Espera" onChange={event => setDraft({ ...draft, waitValue: event.target.value })} />
         <select value={draft.waitUnit} aria-label="Unidad" onChange={event => setDraft({ ...draft, waitUnit: event.target.value as WaitUnit })}><option value="minutes">minutos</option><option value="hours">horas</option><option value="days">días</option></select>
-        <small>desde tu último mensaje</small>
+        <small>{draft.startFrom === "remarketing" ? "desde que se envió el remarketing" : "desde tu último mensaje"}</small>
       </div>
+      <label className="column-remarketing-var">La espera empieza
+        <select value={draft.startFrom} onChange={event => setDraft({ ...draft, startFrom: event.target.value as TimeoutStart })}>
+          <option value="last_message">Desde tu último mensaje o la llegada a esta columna</option>
+          <option value="remarketing">Solo desde que se envía el remarketing 📣</option>
+        </select>
+      </label>
+      {draft.startFrom === "remarketing" && <p className="column-remarketing-empty">Cuenta exactamente desde la hora en que se <b>envió</b> el remarketing (si estaba programado, desde que salió, no desde que lo programaste). Si el lead llega a la columna y aún no recibe remarketing, no se mueve. Si el cliente responde, tampoco.</p>}
       <label className="column-remarketing-var">Mover a
         <select value={draft.targetColumnId} onChange={event => setDraft({ ...draft, targetColumnId: event.target.value })}>
           <option value="">Elige una columna…</option>

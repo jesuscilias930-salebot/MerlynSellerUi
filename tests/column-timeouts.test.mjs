@@ -14,8 +14,9 @@ test('resumen y borrador', () => {
   const names = { r2: 'R2' };
   assert.equal(timeoutSummary({ waitMinutes: 4320, targetColumnId: 'r2' }, id => names[id]), '3 días sin respuesta → R2');
   assert.match(timeoutSummary({ waitMinutes: 60, targetColumnId: 'x' }, () => undefined), /columna eliminada/);
-  assert.deepEqual(timeoutDraft(null), { waitValue: '3', waitUnit: 'days', targetColumnId: '', isActive: true });
-  assert.deepEqual(timeoutDraft({ id: 't', columnId: 'c', targetColumnId: 'r2', waitMinutes: 120, isActive: false }), { waitValue: '2', waitUnit: 'hours', targetColumnId: 'r2', isActive: false });
+  assert.deepEqual(timeoutDraft(null), { waitValue: '3', waitUnit: 'days', targetColumnId: '', isActive: true, startFrom: 'last_message' });
+  assert.deepEqual(timeoutDraft({ id: 't', columnId: 'c', targetColumnId: 'r2', waitMinutes: 120, isActive: false }), { waitValue: '2', waitUnit: 'hours', targetColumnId: 'r2', isActive: false, startFrom: 'last_message' });
+  assert.equal(timeoutSummary({ waitMinutes: 300, targetColumnId: 'r2', startFrom: 'remarketing' }, id => names[id]), '5 h sin respuesta al remarketing → R2');
 });
 
 import { templateFitsButtons, stepIssues } from '../app/lib/follow-ups.ts';

@@ -58,7 +58,9 @@ export function followUpStatusLabel(status: FollowUpStatus, now = Date.now()): s
 
 // ⏳ Sin respuesta → mover de columna (sin enviar mensaje).
 /** ⏳ de una columna: sin respuesta a nuestro último mensaje en la espera → mover a otra columna. */
-export type ColumnTimeout = { id: string; columnId: string; targetColumnId: string; waitMinutes: number; isActive: boolean; activatedAt?: string; updatedAt?: string };
+/** Desde cuándo cuenta la espera: tu último mensaje (o llegada a la columna) o solo el envío del remarketing. */
+export type TimeoutStart = "last_message" | "remarketing";
+export type ColumnTimeout = { id: string; columnId: string; targetColumnId: string; waitMinutes: number; isActive: boolean; startFrom?: TimeoutStart; activatedAt?: string; updatedAt?: string };
 
 export const MIN_TIMEOUT_MINUTES = 30;
 export const MAX_TIMEOUT_MINUTES = 129600; // 90 días
@@ -74,12 +76,12 @@ export function timeoutMinutes(value: string, unit: WaitUnit): { minutes: number
 }
 
 /** «3 días sin respuesta → R2». */
-export const timeoutSummary = (timeout: Pick<ColumnTimeout, "waitMinutes" | "targetColumnId">, columnName: (id: string) => string | undefined) =>
-  `${waitLabel(timeout.waitMinutes)} sin respuesta → ${columnName(timeout.targetColumnId) || "columna eliminada"}`;
+export const timeoutSummary = (timeout: Pick<ColumnTimeout, "waitMinutes" | "targetColumnId" | "startFrom">, columnName: (id: string) => string | undefined) =>
+  `${waitLabel(timeout.waitMinutes)} sin respuesta${timeout.startFrom === "remarketing" ? " al remarketing" : ""} → ${columnName(timeout.targetColumnId) || "columna eliminada"}`;
 
 export const timeoutDraft = (timeout?: ColumnTimeout | null) => {
   const { value, unit } = splitWait(timeout?.waitMinutes ?? 3 * 1440);
-  return { waitValue: String(value), waitUnit: unit, targetColumnId: timeout?.targetColumnId || "", isActive: timeout?.isActive ?? true };
+  return { waitValue: String(value), waitUnit: unit, targetColumnId: timeout?.targetColumnId || "", isActive: timeout?.isActive ?? true, startFrom: (timeout?.startFrom || "last_message") as TimeoutStart };
 };
 
 type TemplateShape = { components?: { type: string; format?: string; buttons?: { type?: string }[] }[] };
