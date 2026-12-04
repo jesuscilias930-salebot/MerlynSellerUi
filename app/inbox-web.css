@@ -258,11 +258,31 @@
 .chat-purchase { position: relative; display: inline-flex; flex: 0 1 auto; min-width: 8ch; }
 .chat-purchase-trigger { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .chat-purchase-trigger:hover, .chat-purchase-trigger[aria-expanded="true"] { text-decoration: underline; text-decoration-color: #087f5b; text-underline-offset: 3px; }
-.chat-purchase-popover label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
-.chat-purchase-popover input { padding: 6px 8px; border: 1px solid #d5ddd8; border-radius: 6px; font: inherit; font-weight: 400; }
-.chat-purchase-popover small { color: #54656f; font-size: 11px; line-height: 1.35; }
-.chat-purchase-popover .chat-purchase-ok { color: #087f5b; font-weight: 600; }
-.chat-purchase-popover .chat-purchase-error { color: #b42318; font-weight: 600; }
+.purchase-card { position: fixed; z-index: 1000; box-sizing: border-box; display: grid; gap: 12px; padding: 16px; border: 1px solid #e3e9e5; border-radius: 14px; background: #fff; box-shadow: 0 18px 48px #1f3a2c33; color: #1f2c25; font-size: 14px; font-weight: 400; line-height: 1.4; text-align: left; }
+.purchase-card * { box-sizing: border-box; }
+.purchase-card-header { display: flex; align-items: center; gap: 10px; }
+.purchase-card-header > div { display: grid; flex: 1; min-width: 0; }
+.purchase-card-header b { font-size: 15px; font-weight: 650; }
+.purchase-card-header small { overflow: hidden; color: #708278; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.purchase-card-icon { display: grid; flex-shrink: 0; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #e7f5ee; font-size: 17px; }
+.purchase-card-close { flex-shrink: 0; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: #708278; font-size: 20px; line-height: 1; cursor: pointer; }
+.purchase-card-close:hover { background: #f1f4f2; color: #1f2c25; }
+.purchase-card-lead { margin: 0; color: #54656f; font-size: 12.5px; }
+.purchase-card-fields { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 10px; }
+.purchase-card-field { display: grid; gap: 5px; min-width: 0; color: #3b4a42; font-size: 12px; font-weight: 600; }
+.purchase-card-field input { width: 100%; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid #d5ddd8; border-radius: 9px; background: #fff; color: #1f2c25; font: inherit; font-size: 14px; font-weight: 500; }
+.purchase-card-money { display: flex; align-items: center; height: 38px; padding: 0 10px; border: 1px solid #d5ddd8; border-radius: 9px; background: #fff; color: #708278; }
+.purchase-card-money input { flex: 1; height: 100%; padding: 0 6px; border: 0; outline: none; }
+.purchase-card-money em { color: #9aa8a0; font-size: 11px; font-style: normal; font-weight: 600; }
+.purchase-card-money:focus-within, .purchase-card-items input:focus { border-color: #087f5b; outline: 2px solid #087f5b26; }
+.purchase-card-hint, .purchase-card-note { margin-top: -4px; color: #708278; font-size: 11.5px; }
+.purchase-card-note { margin-top: -2px; text-align: center; }
+.purchase-card-result { margin: 0; padding: 9px 11px; border-radius: 9px; font-size: 12.5px; font-weight: 600; }
+.purchase-card-result.ok { background: #e7f5ee; color: #087f5b; }
+.purchase-card-result.error { background: #fdecea; color: #b42318; }
+.purchase-card-submit { height: 40px; border: 0; border-radius: 10px; background: #087f5b; color: #fff; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.purchase-card-submit:hover:not(:disabled) { background: #066a4c; }
+.purchase-card-submit:disabled { background: #b9cfc5; cursor: not-allowed; }
 .quote-bundle { position: relative; display: inline-flex; flex: 0 100 auto; min-width: 0; align-items: baseline; gap: 4px; color: #087f5b; font-size: 12px; font-weight: 500; }
 .quote-bundle-name { flex: 0 1 auto; min-width: 0; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quote-bundle-change { flex-shrink: 0; padding: 0 2px; border: 0; background: none; color: #54656f; font-size: 11px; font-weight: 400; text-decoration: underline; cursor: pointer; }
