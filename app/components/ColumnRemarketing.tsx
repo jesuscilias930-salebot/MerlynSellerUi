@@ -9,7 +9,7 @@ import { scheduledLabel } from "../lib/remarketing-schedule";
 import { templateFitsButtons } from "../lib/follow-ups";
 
 type Choice = { kind: "template" | "preset"; id: string } | { kind: "temporary" };
-type Audience = { total: number; eligible: number; inWindow?: number };
+type Audience = { total: number; eligible: number; inWindow?: number; already?: number };
 type Data = { templates: WhatsAppTemplate[]; presets: RemarketingPreset[]; rules: MoveRule[] };
 
 /** Botón 📣 de cada columna del tablero: envía el remarketing asignado a esa columna,
@@ -48,12 +48,13 @@ export function ColumnRemarketing({ column, onSent }: { column: Pick<LeadColumn,
   useEffect(() => {
     if (!open || !audienceKey) return;
     let active = true;
-    const path = audienceKey === "template" ? `/remarketing/template-campaigns/preview?columnId=${column.id}` : `/remarketing/campaigns/preview?columnId=${column.id}`;
+    const choiceId = choice && "id" in choice ? choice.id : "";
+    const path = audienceKey === "template" ? `/remarketing/template-campaigns/preview?columnId=${column.id}&templateId=${encodeURIComponent(choiceId)}` : `/remarketing/campaigns/preview?columnId=${column.id}${choice?.kind === "preset" ? `&presetId=${encodeURIComponent(choiceId)}` : ""}`;
     request<Audience>(path)
       .then(value => { if (active) setAudience({ key: audienceKey, value }); })
       .catch(reason => { if (active) setAudience({ key: audienceKey, error: reason instanceof Error ? reason.message : "No se pudo calcular." }); });
     return () => { active = false; };
-  }, [open, audienceKey, column.id]);
+  }, [open, audienceKey, column.id, choice]);
   if (!open) return <button type="button" className="column-remarketing-trigger" title="Enviar remarketing a esta columna" aria-label={`Remarketing a ${column.name}`} onClick={() => { setOpen(true); setError(""); setText(""); setValues({}); setOtherKey(""); setEnableScenarios(false); }}>📣</button>;
 
   const own = (data?.rules || []).filter(rule => rule.homeColumnId === column.id);
@@ -116,7 +117,7 @@ export function ColumnRemarketing({ column, onSent }: { column: Pick<LeadColumn,
         {manual.map(mapping => { const key = `${mapping.component}:${mapping.position}`; return <label key={key} className="column-remarketing-var">{mapping.label || `Variable {{${mapping.position}}}`}<input value={values[key] || ""} maxLength={1024} onChange={event => setValues(current => ({ ...current, [key]: event.target.value }))} /></label>; })}
         <div className="template-campaign-preview"><small>Así se verá</small><p>{templateCampaignPreview(template, values)}</p></div>
       </>}
-      {choice && <p className="column-remarketing-audience">{!currentAudience ? "Calculando destinatarios…" : currentAudience.error || <><b>{eligible} de {currentAudience.value?.total}</b> {eligible === 1 ? "lead lo recibirá" : "leads lo recibirán"}{choice.kind === "template" ? "" : " (los demás no han escrito en 24 h: usa una plantilla oficial)"}.</>}</p>}
+      {choice && <p className="column-remarketing-audience">{!currentAudience ? "Calculando destinatarios…" : currentAudience.error || <><b>{eligible} de {currentAudience.value?.total}</b> {eligible === 1 ? "lead lo recibirá" : "leads lo recibirán"}{choice.kind === "template" ? "" : " (los demás no han escrito en 24 h: usa una plantilla oficial)"}.{currentAudience.value?.already ? <> <span className="column-remarketing-already">{currentAudience.value.already} ya {currentAudience.value.already === 1 ? "lo recibió" : "lo recibieron"} en esta columna y se omiten.</span></> : null}</>}</p>}
       {choice?.kind === "template" && (() => {
         const fits = templateFitsButtons(template as Parameters<typeof templateFitsButtons>[0]);
         const inWindow = currentAudience?.value?.inWindow ?? 0;

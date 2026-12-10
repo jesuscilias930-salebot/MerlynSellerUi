@@ -9,7 +9,7 @@ import { RemarketingMovesPanel, type MoveRule } from "./RemarketingMovesPanel";
 import { RemarketingScheduleCard } from "./RemarketingScheduleCard";
 import { templateFitsButtons } from "../lib/follow-ups";
 
-type Preview = { total: number; scenariosPaused?: number; eligible: number; inWindow?: number; otherChannel: number; recent: number; overLimit: number; max: number };
+type Preview = { total: number; scenariosPaused?: number; eligible: number; inWindow?: number; otherChannel: number; already?: number; recent: number; overLimit: number; max: number };
 type Result = { queued: number; free?: number; scenariosEnabled?: number; skipped: { otherChannel: number; recent: number; overLimit: number; missingData: number }; warning?: string };
 
 /** Casilla «Encender escenarios para todos» junto a la columna; el backend solo enciende los que estén pausados. */
@@ -48,11 +48,11 @@ export function TemplateCampaignPanel({ columns }: { columns: Pick<LeadColumn, "
   useEffect(() => {
     if (!columnId) return;
     let active = true;
-    request<Preview>(`/remarketing/template-campaigns/preview?columnId=${columnId}`)
+    request<Preview>(`/remarketing/template-campaigns/preview?columnId=${columnId}${templateId ? `&templateId=${encodeURIComponent(templateId)}` : ""}`)
       .then(data => { if (active) setPreview({ columnId, data }); })
       .catch(reason => { if (active) setPreview({ columnId, error: reason instanceof Error ? reason.message : "No se pudo calcular el envío." }); });
     return () => { active = false; };
-  }, [columnId, reload]);
+  }, [columnId, templateId, reload]);
   const template = templates?.find(item => item.id === templateId);
   const manual = template?.mappings.filter(mapping => mapping.source === "manual") || [];
   const issues = templateCampaignIssues(template, values);
@@ -94,6 +94,7 @@ export function TemplateCampaignPanel({ columns }: { columns: Pick<LeadColumn, "
       {columnId && <div className="template-campaign-audience" aria-live="polite">
         {!current ? "Calculando destinatarios…" : current.error ? current.error : <>
           <b>{current.data!.eligible} {current.data!.eligible === 1 ? "lead recibirá" : "leads recibirán"} la plantilla</b> de {current.data!.total} en «{column?.name}».
+          {(current.data!.already || 0) > 0 && <span>{current.data!.already} ya recibieron esta plantilla en esta columna y se omiten.</span>}
           {current.data!.recent > 0 && <span>{current.data!.recent} ya recibieron una plantilla de remarketing en las últimas 24 h y se omiten.</span>}
           {current.data!.otherChannel > 0 && <span>{current.data!.otherChannel} son de Messenger o Instagram (las plantillas son solo para WhatsApp).</span>}
           {current.data!.overLimit > 0 && <span>Máximo {current.data!.max} por envío: {current.data!.overLimit} quedan para el siguiente.</span>}

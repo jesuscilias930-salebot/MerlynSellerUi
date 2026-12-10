@@ -226,6 +226,8 @@
 .merlyn-app .lead-column.child-board-column { background: #eef4ff; border-color: #c7d7fe; }
 .merlyn-app .lead-column.child-board-column h2 { color: #3538cd; }
 .merlyn-app .lead-column .child-board-open { min-height: 0; padding: 4px 10px; border: 1px solid #a4bcfd; border-radius: 999px; background: #fff; color: #3538cd; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.lead-card .lead-remarketing { display: inline-block; max-width: 100%; margin-top: 4px; overflow: hidden; padding: 1px 8px; border-radius: 999px; background: #fff4e5; color: #b54708; font-size: 11px; font-style: normal; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.lead-card .lead-remarketing.previous { background: #f2f4f7; color: #667085; font-weight: 500; }
 .lead-card .lead-stage { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: #eef4ff; color: #3538cd; font-size: 11px; font-style: normal; font-weight: 600; }
 
 /* Horario del remarketing automático y mensajes programados. */
