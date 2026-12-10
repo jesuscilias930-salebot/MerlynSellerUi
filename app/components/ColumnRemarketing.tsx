@@ -9,7 +9,8 @@ import { scheduledLabel } from "../lib/remarketing-schedule";
 import { templateFitsButtons } from "../lib/follow-ups";
 
 type Choice = { kind: "template" | "preset"; id: string } | { kind: "temporary" };
-type Audience = { total: number; eligible: number; inWindow?: number; already?: number };
+type Responses = { sent: number; replied: number; noReply: number; noReplyOver48h: number };
+type Audience = { total: number; eligible: number; inWindow?: number; already?: number; responses?: Responses };
 type Data = { templates: WhatsAppTemplate[]; presets: RemarketingPreset[]; rules: MoveRule[] };
 
 /** Botón 📣 de cada columna del tablero: envía el remarketing asignado a esa columna,
@@ -117,6 +118,7 @@ export function ColumnRemarketing({ column, onSent }: { column: Pick<LeadColumn,
         {manual.map(mapping => { const key = `${mapping.component}:${mapping.position}`; return <label key={key} className="column-remarketing-var">{mapping.label || `Variable {{${mapping.position}}}`}<input value={values[key] || ""} maxLength={1024} onChange={event => setValues(current => ({ ...current, [key]: event.target.value }))} /></label>; })}
         <div className="template-campaign-preview"><small>Así se verá</small><p>{templateCampaignPreview(template, values)}</p></div>
       </>}
+      {currentAudience?.value?.responses && currentAudience.value.responses.sent > 0 && <p className="column-remarketing-responses">📊 En esta columna, <b>{currentAudience.value.responses.sent}</b> recibieron remarketing: <b>{currentAudience.value.responses.replied}</b> respondieron y <b>{currentAudience.value.responses.noReply}</b> no{currentAudience.value.responses.noReplyOver48h ? ` (${currentAudience.value.responses.noReplyOver48h} con más de 48 h)` : ""}.</p>}
       {choice && <p className="column-remarketing-audience">{!currentAudience ? "Calculando destinatarios…" : currentAudience.error || <><b>{eligible} de {currentAudience.value?.total}</b> {eligible === 1 ? "lead lo recibirá" : "leads lo recibirán"}{choice.kind === "template" ? "" : " (los demás no han escrito en 24 h: usa una plantilla oficial)"}.{currentAudience.value?.already ? <> <span className="column-remarketing-already">{currentAudience.value.already} ya {currentAudience.value.already === 1 ? "lo recibió" : "lo recibieron"} en esta columna y se omiten.</span></> : null}</>}</p>}
       {choice?.kind === "template" && (() => {
         const fits = templateFitsButtons(template as Parameters<typeof templateFitsButtons>[0]);

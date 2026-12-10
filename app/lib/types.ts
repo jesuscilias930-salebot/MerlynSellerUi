@@ -23,7 +23,7 @@ export type Chat = {
   quoteBundleId?: string | null;
   quoteBundleName?: string | null;
   /** Último remarketing recibido; inColumn = desde que llegó a su columna actual. */
-  lastRemarketing?: { at: string; name: string; status?: string; inColumn: boolean } | null;
+  lastRemarketing?: { at: string; name: string; status?: string; inColumn: boolean; repliedAt?: string | null } | null;
 };
 
 export type AutomationIntent = { id: string; key: string; name: string; responseBody: string | null; action: "text" | "send_catalog" | "send_shipping_info"; examples: string[]; isActive: boolean; priority: number };
@@ -125,7 +125,7 @@ export type EntrepreneurPackageImage = { id: string; mediaId: string; filename: 
 export type EntrepreneurPackage = { id: string; name: string; mediaId: string | null; filename: string | null; caption: string | null; bundleType?: string | null; imageCategory?: string | null; controlBundleId?: number | null; /** Botón de atajo debajo del cuadro de texto del chat. */ chatShortcut?: boolean; position: number; created_at: string; updated_at: string; images: EntrepreneurPackageImage[] };
 export type QuickReply = { id: string; shortcut: string; name: string; body: string; kind: "text" | "cta_url"; ctaUrlTemplateId?: string | null; /** Fotos de Imágenes guardadas que se envían con el texto. */ imageIds?: string[]; created_at: string; updated_at: string };
 export type SavedSticker = { id: string; name: string; mediaId: string; filename: string | null; position: number; created_at: string };
-export type ConversationFilter = "all" | "unread" | "needs-response" | "no-remarketing" | "remarketed" | `column:${string}` | "channel:whatsapp" | "channel:messenger" | "channel:instagram";
+export type ConversationFilter = "all" | "unread" | "needs-response" | "no-remarketing" | "remarketed" | "remarketing-no-reply" | "remarketing-replied" | `column:${string}` | "channel:whatsapp" | "channel:messenger" | "channel:instagram";
 export type ScenarioBranch = { id: string; name: string; aiDescription?: string; examples: string[]; nextStepId: string };
 export type ScenarioMedia = { mediaId: string; filename?: string; caption?: string; type?: "image" | "document" | "video" };
 /** Imagen de un producto con «Tallas disponibles: …» calculadas con el inventario al enviar. Sin mediaId usa la foto del E-commerce. */

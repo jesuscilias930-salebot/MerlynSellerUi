@@ -258,6 +258,7 @@
 .chat-purchase { position: relative; display: inline-flex; flex: 0 1 auto; min-width: 8ch; }
 .chat-purchase-trigger { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .chat-purchase-trigger:hover, .chat-purchase-trigger[aria-expanded="true"] { text-decoration: underline; text-decoration-color: #087f5b; text-underline-offset: 3px; }
+.column-remarketing-responses { margin: 0; padding: 8px 10px; border-radius: 8px; background: #f4f7fb; color: #344054; font-size: 12.5px; }
 .purchase-card { position: fixed; z-index: 1000; box-sizing: border-box; display: grid; gap: 12px; padding: 16px; border: 1px solid #e3e9e5; border-radius: 14px; background: #fff; box-shadow: 0 18px 48px #1f3a2c33; color: #1f2c25; font-size: 14px; font-weight: 400; line-height: 1.4; text-align: left; }
 .purchase-card * { box-sizing: border-box; }
 .purchase-card-header { display: flex; align-items: center; gap: 10px; }

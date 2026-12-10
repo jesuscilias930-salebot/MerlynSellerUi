@@ -53,7 +53,7 @@ import { OutgoingContext, outgoingFromComposer, withOutgoing, type OutgoingItem 
 /** Leads por página en cada columna del tablero (scroll infinito). */
 const LEADS_PAGE = 20;
 /** El servidor filtra «No leídos» y «Pendientes»; lo demás se pide completo. */
-const serverLeadFilter = (filter: string) => (["unread", "needs-response", "no-remarketing", "remarketed"].includes(filter) ? filter : "all");
+const serverLeadFilter = (filter: string) => (["unread", "needs-response", "no-remarketing", "remarketed", "remarketing-no-reply", "remarketing-replied"].includes(filter) ? filter : "all");
 type View = "finances" | "conversation-analysis" | "videos" | "ecommerce-presentation" | "ecommerce-testimonials" | "column-rules" | "ecommerce-categories" | "feature" | "inbox" | "pipeline" | "remarketing" | "automations" | "quick-replies" | "stickers" | "documents" | "collections" | "cta-buttons" | "option-messages" | "business-hours" | "deliveries" | "reminders" | "templates" | "scenarios" | "chat-ads" | "shipping" | "control" | "ecommerce-orders" | "ecommerce-bundles" | "ecommerce-products";
 type ControlTab = import("./components/ControlPanel").ControlTab;
 type UploadResponse = { error?: string; mediaId?: string; filename?: string };
@@ -318,6 +318,8 @@ export default function Home() {
     if (filter === "needs-response") return item.needsResponse === true;
     if (filter === "no-remarketing") return !item.lastRemarketing?.inColumn;
     if (filter === "remarketed") return item.lastRemarketing?.inColumn === true;
+    if (filter === "remarketing-no-reply") return item.lastRemarketing?.inColumn === true && !item.lastRemarketing.repliedAt;
+    if (filter === "remarketing-replied") return item.lastRemarketing?.inColumn === true && Boolean(item.lastRemarketing.repliedAt);
     if (filter.startsWith("column:")) return item.leadColumnId === filter.slice("column:".length);
     if (filter.startsWith("channel:")) return (item.channel || "whatsapp") === filter.slice("channel:".length);
     return true;

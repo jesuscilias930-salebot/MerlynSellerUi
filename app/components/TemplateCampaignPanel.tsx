@@ -9,7 +9,7 @@ import { RemarketingMovesPanel, type MoveRule } from "./RemarketingMovesPanel";
 import { RemarketingScheduleCard } from "./RemarketingScheduleCard";
 import { templateFitsButtons } from "../lib/follow-ups";
 
-type Preview = { total: number; scenariosPaused?: number; eligible: number; inWindow?: number; otherChannel: number; already?: number; recent: number; overLimit: number; max: number };
+type Preview = { total: number; scenariosPaused?: number; eligible: number; inWindow?: number; otherChannel: number; already?: number; responses?: { sent: number; replied: number; noReply: number; noReplyOver48h: number }; recent: number; overLimit: number; max: number };
 type Result = { queued: number; free?: number; scenariosEnabled?: number; skipped: { otherChannel: number; recent: number; overLimit: number; missingData: number }; warning?: string };
 
 /** Casilla «Encender escenarios para todos» junto a la columna; el backend solo enciende los que estén pausados. */
@@ -94,6 +94,7 @@ export function TemplateCampaignPanel({ columns }: { columns: Pick<LeadColumn, "
       {columnId && <div className="template-campaign-audience" aria-live="polite">
         {!current ? "Calculando destinatarios…" : current.error ? current.error : <>
           <b>{current.data!.eligible} {current.data!.eligible === 1 ? "lead recibirá" : "leads recibirán"} la plantilla</b> de {current.data!.total} en «{column?.name}».
+          {(current.data!.responses?.sent || 0) > 0 && <span>📊 {current.data!.responses!.sent} recibieron remarketing en esta columna: {current.data!.responses!.replied} respondieron y {current.data!.responses!.noReply} no{current.data!.responses!.noReplyOver48h ? ` (${current.data!.responses!.noReplyOver48h} con más de 48 h)` : ""}.</span>}
           {(current.data!.already || 0) > 0 && <span>{current.data!.already} ya recibieron esta plantilla en esta columna y se omiten.</span>}
           {current.data!.recent > 0 && <span>{current.data!.recent} ya recibieron una plantilla de remarketing en las últimas 24 h y se omiten.</span>}
           {current.data!.otherChannel > 0 && <span>{current.data!.otherChannel} son de Messenger o Instagram (las plantillas son solo para WhatsApp).</span>}
