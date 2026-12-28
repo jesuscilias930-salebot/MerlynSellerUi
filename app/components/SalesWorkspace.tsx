@@ -177,30 +177,33 @@ function SalesReport() {
   const [range, setRange] = useState(salesRange("day")); const [data, setData] = useState<Summary | null>(null);
   const [breakdown, setBreakdown] = useState<Breakdown | null>(null);
   const [revision, setRevision] = useState(0); const [error, setError] = useState("");
+  const [onlyTests, setOnlyTests] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     queueMicrotask(() => { if (!controller.signal.aborted) { setData(null); setBreakdown(null); setError(""); } });
-    const query = new URLSearchParams(range);
+    const query = new URLSearchParams({ ...range, ...(onlyTests ? { test: "true" } : {}) });
     Promise.all([
       controlRequest<Summary>(`/sales/report?${query}`, { signal: controller.signal }),
       controlRequest<Breakdown>(`/sales/report/products?${query}`, { signal: controller.signal }),
     ]).then(([result, products]) => { if (!controller.signal.aborted) { setData(result); setBreakdown(products); } }).catch(err => { if (!controller.signal.aborted) setError(message(err)); });
     return () => controller.abort();
-  }, [range, revision]);
+  }, [range, revision, onlyTests]);
   return <div className={styles.section}><h3>Reporte de resultados</h3><p>Ingreso bruto − costo de mercancía vendida − anuncios − impuestos estimados = ganancia neta estimada.</p><PeriodFilters value={range} onApply={setRange} />
+    <label className={styles.testToggle}><input type="checkbox" checked={onlyTests} onChange={e => setOnlyTests(e.target.checked)} /><span><b>Prueba</b><small>Muestra solo las ventas registradas como prueba. Sin marcar, el reporte solo cuenta ventas reales.</small></span></label>
+    {onlyTests && <p role="status" className={styles.testNotice}>Estás viendo solo ventas de prueba: no afectaron el inventario y no cuentan en tus resultados reales. Los anuncios no aplican.</p>}
     {error && <p role="alert" className={styles.error}>{error} <button type="button" onClick={() => setRevision(r => r + 1)}>Reintentar</button></p>}{!data && !error && <p role="status">Calculando el periodo completo…</p>}
-    {data && <><p className={styles.caption}>{dateLabel(data.start)} — {dateLabel(data.end)} · {data.saleCount} ventas registradas</p><div className={styles.metrics}>
+    {data && <><p className={styles.caption}>{dateLabel(data.start)} — {dateLabel(data.end)} · {data.saleCount} {onlyTests ? "ventas de prueba" : "ventas registradas"}</p><div className={styles.metrics}>
       {[["Ingreso bruto", data.grossIncome, "Importe de mercancía de ventas registradas"], ["Reinversión", data.reinvestment, "Costo histórico de las unidades vendidas"], ["Anuncios", data.advertising, "Gasto diario capturado"], ["Impuestos estimados", data.taxes, `ISR ${(Number(data.taxRate) * 100).toFixed(0)} % sobre ${money(data.taxBase)} sin IVA`]].map(([title, value, hint]) => <article key={String(title)}><span>{title}</span><strong>{money(Number(value))}</strong><small>{hint}</small></article>)}
       <article className={styles.net}><span>Ganancia neta estimada</span><strong>{data.netProfit == null ? "Pendiente" : money(data.netProfit)}</strong><small>{data.netProfit == null ? "Completa los costos faltantes para obtenerla" : "Resultado bajo la fórmula indicada"}</small></article>
     </div><div className={styles.result}><span>Resultado antes de impuestos estimados</span><strong>{money(data.profitBeforeTaxes)}</strong></div>
       {data.missingCostLines > 0 && <p role="alert" className={styles.error}>Hay {data.missingCostLines} partidas sin costo histórico. La reinversión mostrada es parcial; no se calcula ganancia neta.</p>}
-      {breakdown && <ProductBreakdownTable breakdown={breakdown} />}
+      {breakdown && <ProductBreakdownTable breakdown={breakdown} onlyTests={onlyTests} />}
       <p className={styles.caption}>Incluye pedidos pagados de ecommerce, por fecha de pago, sin duplicar ventas ni descontar stock otra vez. Excluye pruebas, cotizaciones y pedidos pendientes. Los pedidos anteriores requieren conciliación antes de incorporarse; si faltan costos, la ganancia queda pendiente. Ingresos de mercancía sin sumar envío ni añadir IVA otra vez. Una solicitud de reembolso no equivale a dinero devuelto. Estimación operativa: no calcula el IVA neto a pagar, comisiones de cobro ni otros gastos. No constituye una declaración fiscal.</p></>}
   </div>;
 }
 
 /** Lo vendido por producto en el periodo, con su inversión, IVA y ganancia. */
-function ProductBreakdownTable({ breakdown }: { breakdown: Breakdown }) {
+function ProductBreakdownTable({ breakdown, onlyTests }: { breakdown: Breakdown; onlyTests: boolean }) {
   const pairs = (value: number) => new Intl.NumberFormat("es-MX").format(value);
   const cells = (line: ProductLine) => <>
     <td className={styles.num}>{pairs(line.pairs)}</td>
@@ -210,12 +213,12 @@ function ProductBreakdownTable({ breakdown }: { breakdown: Breakdown }) {
     <td className={`${styles.num} ${line.profit < 0 ? styles.loss : styles.gain}`}>{money(line.profit)}</td>
   </>;
   return <section className={styles.breakdown} aria-label="Desglose por producto">
-    <h4>Desglose por producto</h4>
+    <h4>Desglose por producto{onlyTests ? " · pruebas" : ""}</h4>
     {breakdown.lines.length === 0 ? <p className={styles.empty}>No se vendieron productos en este periodo.</p> : <div className={styles.tableScroll}><table>
       <thead><tr><th scope="col">Producto</th><th scope="col" className={styles.num}>Pares</th><th scope="col" className={styles.num}>Venta</th><th scope="col" className={styles.num}>Inversión</th><th scope="col" className={styles.num}>IVA</th><th scope="col" className={styles.num}>Ganancia</th></tr></thead>
       <tbody>{breakdown.lines.map(line => <tr key={line.productId ?? line.product}><th scope="row"><b>{line.product}</b>{line.category && <small>{line.category}</small>}{line.missingLines > 0 && <small className={styles.warn}>{line.missingLines} partida{line.missingLines === 1 ? "" : "s"} sin costo o precio</small>}</th>{cells(line)}</tr>)}</tbody>
       <tfoot><tr><th scope="row">Total</th>{cells(breakdown.totals)}</tr></tfoot>
     </table></div>}
-    <p className={styles.caption}>Venta: precio cobrado con IVA incluido. Inversión: costo de compra de los pares vendidos (FIFO). IVA: el IVA incluido en la venta menos el IVA de las compras facturadas de esos pares. Ganancia = venta − inversión − IVA, antes de ISR y anuncios. Sin ventas de prueba ni anuladas.</p>
+    <p className={styles.caption}>Venta: precio cobrado con IVA incluido. Inversión: costo de compra de los pares vendidos (FIFO). IVA: el IVA incluido en la venta menos el IVA de las compras facturadas de esos pares. Ganancia = venta − inversión − IVA, antes de ISR y anuncios. {onlyTests ? "Solo ventas de prueba; sin anuladas." : "Sin ventas de prueba ni anuladas."}</p>
   </section>;
 }
