@@ -6134,7 +6134,7 @@ button {
     display: grid;
     grid-template-columns: 112px minmax(0, 1fr) 72px 26px;
     gap: 7px;
-    align-items: center;
+    align-items: start;
 }
 
 .sale-lines select,
@@ -9446,3 +9446,10 @@ a.ad-referral:hover { background: #00000014; }
   .price-list th, .price-list td { padding: 8px 10px; }
   .price-list tbody th[scope="row"] { position: sticky; left: 0; background: var(--app-surface, #fff); z-index: 1; max-width: 46vw; }
 }
+
+/* Venta del chat: buscador de producto/bundle a la misma altura que los demás campos. */
+.sale-lines select,
+.sale-lines input { min-height: 44px; border-radius: 10px; }
+.sale-lines select { padding: 0 10px; background-color: var(--app-surface, #fff); }
+.sale-lines>div>.danger-link { height: 44px; }
+.sale-lines [role="listbox"] { max-height: 240px; }
