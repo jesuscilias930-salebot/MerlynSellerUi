@@ -29,7 +29,7 @@ const groups: { id: string; label: string; icon: AppNavIconName; items: Item[] }
   ] },
   { id: "sales", label: "Control de ventas", icon: "sales", items: (
     [["summary", "Resumen"], ["customers", "Clientes"], ["categories", "Categorías"], ["products", "Productos"], ["inventory", "Inventario"],
-      ["prices", "Precios"], ["sales", "Ventas"], ["purchases", "Adquisición de mercancía"], ["reports", "Reportes"]] as [ControlTab, string][]
+      ["price-list", "Precios"], ["prices", "Escalas de precio"], ["sales", "Ventas"], ["purchases", "Adquisición de mercancía"], ["reports", "Reportes"]] as [ControlTab, string][]
   ).map(([tab, label]) => ({ label, view: "control", tab })) },
   { id: "settings", label: "Configuración", icon: "settings", items: [
     { label: "Configuración de paquetes", view: "control", tab: "packing" },

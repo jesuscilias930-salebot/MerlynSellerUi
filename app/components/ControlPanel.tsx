@@ -6,6 +6,7 @@ import { controlResources, type ControlResource } from "../lib/section-data";
 import { controlApi, controlRequest, controlSession, loginControl } from "../lib/control-api";
 import type { Chat, EntrepreneurPackage } from "../lib/types";
 import { PriceRulesPanel } from "./PriceRulesPanel";
+import { PriceListPanel } from "./PriceListPanel";
 import { BundleConfiguration } from "./BundleConfiguration";
 import { SalesWorkspace } from "./SalesWorkspace";
 import { ProductWeightEditor } from "./ProductWeightEditor";
@@ -64,6 +65,7 @@ export type ControlTab =
   | "packing"
   | "weights"
   | "stack-measures"
+  | "price-list"
   | "prices"
   | "bundles"
   | "sales"
@@ -873,6 +875,7 @@ export function ControlPanel({
           </section>
         </div>
       )}
+      {tab === "price-list" && <PriceListPanel products={products} />}
       {tab === "prices" && <PriceRulesPanel products={products} />}
       {tab === "packing" && <PackingRulesPanel />}
       {tab === "stack-measures" && <StackMeasurementsPanel />}

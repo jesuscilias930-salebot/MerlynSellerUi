@@ -9424,3 +9424,25 @@ a.ad-referral:hover { background: #00000014; }
 .follow-up-badge.completed { border-color: #e1e6e3; background: #f7f8fa; color: #667085; }
 .follow-up-badge button { padding: 3px 10px; border: 1px solid currentColor; border-radius: 999px; background: #fff; color: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
 @media (max-width: 580px) { .follow-up-media { grid-template-columns: 1fr; } }
+
+/* Control de ventas → Precios: lista de precios de consulta */
+.price-list { display: grid; gap: 16px; }
+.price-list-search { display: grid; gap: 6px; max-width: 420px; font-size: 13px; color: var(--muted); }
+.price-list-search input { width: 100%; }
+.price-list-empty { color: var(--muted); margin: 0; }
+.price-list-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--app-radius, 12px); background: var(--app-surface, #fff); }
+.price-list table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 640px; }
+.price-list th, .price-list td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.price-list thead th { position: sticky; top: 0; background: var(--app-subtle, #f7f9fa); font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.price-list thead th small { display: block; color: var(--green); font-size: 11px; letter-spacing: .08em; }
+.price-list .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price-list tbody th[scope="row"] b { display: block; font-weight: 700; color: var(--ink); }
+.price-list tbody th[scope="row"] small { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.price-list tbody tr:not(.price-list-category):hover { background: var(--app-subtle, #f7f9fa); }
+.price-list-category th { background: var(--mint, #e6f4ee); color: var(--green); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.price-list-missing { color: var(--muted); font-style: italic; text-align: center; }
+.price-list-out { color: var(--app-danger, #b42332); }
+@media (max-width: 720px) {
+  .price-list th, .price-list td { padding: 8px 10px; }
+  .price-list tbody th[scope="row"] { position: sticky; left: 0; background: var(--app-surface, #fff); z-index: 1; max-width: 46vw; }
+}
