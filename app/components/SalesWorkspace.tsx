@@ -9,10 +9,12 @@ import { request } from "../lib/api";
 import type { AutocompleteOption } from "../lib/autocomplete";
 import styles from "./SalesWorkspace.module.css";
 
-type Sale = { id: number; saleDate?: string; source?: string; storeOrderId?: string; subtotal: number; customer?: { name?: string; phone?: string }; saleItemDtoList?: { id: number; quantity: number; unitPriceAtSale: number | null; unitCostAtSale?: number | null; product?: SaleProduct; bundle?: { name?: string } }[] };
+type Sale = { id: number; testSale?: boolean; saleDate?: string; source?: string; storeOrderId?: string; subtotal: number; customer?: { name?: string; phone?: string }; saleItemDtoList?: { id: number; quantity: number; unitPriceAtSale: number | null; unitCostAtSale?: number | null; product?: SaleProduct; bundle?: { name?: string } }[] };
 type Page = { content: Sale[]; totalElements: number; totalPages: number };
 type Expense = { date: string; advertising: number; notes: string };
 type Summary = { start: string; end: string; saleCount: number; grossIncome: number; reinvestment: number; advertising: number; taxes: number; taxBase: number; taxRate: number; profitBeforeTaxes: number; netProfit: number | null; missingCostLines: number };
+type ProductLine = { productId: number | null; product: string; category: string | null; pairs: number; revenue: number; cost: number; vatCollected: number; vatCreditable: number; vat: number; profit: number; missingLines: number };
+type Breakdown = { start: string; end: string; lines: ProductLine[]; totals: ProductLine };
 type Tab = "list" | "register" | "ads" | "report";
 const money = (value: number | string) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(value));
 const dateLabel = (date: string) => new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${date.slice(0, 10)}T12:00:00Z`));
@@ -70,7 +72,7 @@ function SalesList({ initialDate }: { initialDate: string }) {
     {busy && <p role="status">Cargando ventas…</p>}{error && <p role="alert" className={styles.error}>{error}</p>}
     {data && data.content.length === 0 && <p className={styles.empty}>No hay ventas registradas con estos filtros.</p>}
     <div className={styles.sales}>{data?.content.map(sale => <details key={sale.id} className={styles.sale}>
-      <summary><span><strong>Venta #{sale.id} · {sale.customer?.name || "Sin cliente"}</strong><small>{sale.saleDate ? dateLabel(sale.saleDate) : "Fecha no registrada"} · {saleSource(sale.source)}</small></span><strong>{money(sale.subtotal)}</strong><span className={styles.view}>Ver detalle</span></summary>
+      <summary><span><strong>Venta #{sale.id} · {sale.customer?.name || "Sin cliente"}{sale.testSale && <em className={styles.testBadge}>Prueba</em>}</strong><small>{sale.saleDate ? dateLabel(sale.saleDate) : "Fecha no registrada"} · {saleSource(sale.source)}{sale.testSale ? " · No afectó inventario ni reportes" : ""}</small></span><strong>{money(sale.subtotal)}</strong><span className={styles.view}>Ver detalle</span></summary>
       <div className={styles.ticket}>{sale.customer?.phone && <p>{sale.customer.phone}</p>}{sale.storeOrderId&&<p>Pedido MS-{sale.storeOrderId} · Registrado sin descontar inventario otra vez.</p>}{sale.saleItemDtoList?.map(item => <div key={item.id} className={styles.line}><span><strong>{saleProductName(item.product)}</strong>{item.bundle?.name && <small>Paquete: {item.bundle.name}</small>}<small>{item.quantity} unidades{item.unitPriceAtSale==null?" · Precio unitario histórico no disponible":` × ${money(item.unitPriceAtSale)}`}</small></span><b>{item.unitPriceAtSale==null?"—":money(item.quantity * Number(item.unitPriceAtSale))}</b></div>)}{sale.storeOrderId&&(!sale.saleItemDtoList?.length||sale.saleItemDtoList.some(item=>item.unitCostAtSale==null))&&<p role="status">El total cobrado está incluido en el reporte. Falta conciliar costos históricos; no se inventan costos ni ganancias para este pedido.</p>}<div className={styles.total}><strong>Total mercancía</strong><strong>{money(sale.subtotal)}</strong></div></div>
     </details>)}</div>
     <div className={styles.pagination}><button type="button" disabled={busy || page === 0} onClick={() => setPage(p => p - 1)}>Anterior</button><span>Página {page + 1} de {Math.max(1, data?.totalPages || 1)}</span><button type="button" disabled={busy || !data || page + 1 >= data.totalPages} onClick={() => setPage(p => p + 1)}>Siguiente</button></div>
@@ -87,6 +89,7 @@ function RegisterSale({ onRegistered }: { onRegistered: (date: string) => void }
   const [customer, setCustomer] = useState(""); const [date, setDate] = useState(salesToday());
   const [error, setError] = useState(""); const [saving, setSaving] = useState(false); const [saved, setSaved] = useState<Sale | null>(null);
   const [revision, setRevision] = useState(0);
+  const [isTest, setIsTest] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     queueMicrotask(() => { if (!controller.signal.aborted) setError(""); });
@@ -121,16 +124,16 @@ function RegisterSale({ onRegistered }: { onRegistered: (date: string) => void }
     // Precio vacío: Control aplica el precio configurado (escala o precio asignado de la caja).
     const priced = (line: Line) => { const price = manualPrice(line.price); return price == null ? {} : { unitPrice: price }; };
     try {
-      const sale = await controlRequest<Sale>("/sales", { method: "POST", body: JSON.stringify({ ...(customer ? { customerId: Number(customer) } : {}), saleDate: date, productsSold: lines.filter(l => l.kind === "product").map(l => ({ productId: Number(l.itemId), quantity: Number(l.quantity), ...priced(l) })), bundlesSold: lines.filter(l => l.kind === "bundle").map(l => ({ bundleId: Number(l.itemId), quantity: Number(l.quantity), ...priced(l) })) }) });
+      const sale = await controlRequest<Sale>("/sales", { method: "POST", body: JSON.stringify({ ...(customer ? { customerId: Number(customer) } : {}), ...(isTest ? { test: true } : {}), saleDate: date, productsSold: lines.filter(l => l.kind === "product").map(l => ({ productId: Number(l.itemId), quantity: Number(l.quantity), ...priced(l) })), bundlesSold: lines.filter(l => l.kind === "bundle").map(l => ({ bundleId: Number(l.itemId), quantity: Number(l.quantity), ...priced(l) })) }) });
       setSaved(sale);
     } catch (err) { setError(message(err)); } finally { setSaving(false); }
   };
-  if (saved) return <div className={styles.section} role="status"><h3>Venta #{saved.id} registrada</h3><p>Inventario actualizado. Total mercancía: <strong>{money(saved.subtotal)}</strong></p><button type="button" onClick={() => onRegistered(date)}>Ver ventas</button></div>;
+  if (saved) return <div className={styles.section} role="status"><h3>{saved.testSale ? "Venta de prueba" : "Venta"} #{saved.id} registrada</h3><p>{saved.testSale ? "No se tocó el inventario y no cuenta en reportes." : "Inventario actualizado."} Total mercancía: <strong>{money(saved.subtotal)}</strong></p><button type="button" onClick={() => onRegistered(date)}>Ver ventas</button></div>;
   return <form className={styles.section} onSubmit={save}><h3>Registrar venta manual</h3><p>Registra únicamente ventas confirmadas. Al guardar se descuentan las existencias y se aplican tus reglas de precio.</p>
     {error && <p className={styles.error} role="alert">{error} {!catalog && <button type="button" onClick={() => setRevision(r => r + 1)}>Reintentar carga</button>}</p>}
     {!catalog ? <p>Cargando clientes y catálogo…</p> : <><div className={styles.filters}><label><span>Cliente <small className={styles.optional}>(opcional)</small></span><Autocomplete disabled={saving} ariaLabel="Cliente" value={customer} onChange={setCustomer} options={customerOptions} placeholder="Escribe nombre o teléfono…" emptyText="Ningún cliente coincide" /></label><label>Fecha de venta<input type="date" required max={salesToday()} value={date} disabled={saving} onChange={e => setDate(e.target.value)} /></label></div>
       <div className={styles.manualLines}>{lines.map((line, index) => <div className={styles.manualLine} key={line.key}><label>Artículo {index + 1}<select disabled={saving} value={line.kind} onChange={e => update(line.key, { kind: e.target.value as Line["kind"], itemId: "" })}><option value="product">Producto individual</option><option value="bundle">Paquete</option></select></label><label>{line.kind === "bundle" ? "Paquete" : "Producto"}<Autocomplete required disabled={saving} ariaLabel={`${line.kind === "bundle" ? "Paquete" : "Producto"} del artículo ${index + 1}`} value={line.itemId} onChange={itemId => update(line.key, { itemId })} options={line.kind === "product" ? productOptions : bundleOptions} placeholder={line.kind === "product" ? "Escribe nombre, color o talla…" : "Escribe el nombre del paquete…"} emptyText={line.kind === "product" ? "Ningún producto coincide" : "Ningún paquete coincide"} /></label><label>{line.kind === "bundle" ? "Cajas" : "Unidades / pares"}<input type="number" required min="1" step="1" inputMode="numeric" disabled={saving} value={line.quantity} onChange={e => update(line.key, { quantity: e.target.value })} /></label><label><span>{line.kind === "bundle" ? "Precio por caja" : "Precio por par"} <small className={styles.optional}>(opcional)</small></span><input type="text" inputMode="decimal" maxLength={14} disabled={saving} value={line.price} placeholder="Precio configurado" aria-invalid={manualPrice(line.price) === undefined} onChange={e => update(line.key, { price: e.target.value })} /></label><button type="button" disabled={saving || lines.length === 1} onClick={() => setLines(current => current.filter(l => l.key !== line.key))} aria-label={`Quitar artículo ${index + 1}`}>Quitar</button></div>)}</div>
-      <button className={styles.secondary} type="button" disabled={saving} onClick={() => setLines(current => [...current, { key: Math.max(...current.map(l => l.key)) + 1, kind: "product", itemId: "", quantity: "", price: "" }])}>＋ Agregar artículo</button><p className={styles.caption}>Los paquetes con surtido se confirman desde Pedidos de E-commerce para asignar sus variantes. Cantidades de calcetines en pares, no en tripares. Si dejas el precio vacío se usa el precio configurado; si lo escribes, se cobra ese precio en lugar del configurado.</p><button type="submit" disabled={saving}>{saving ? "Registrando…" : "Confirmar y registrar venta"}</button></>}
+      <button className={styles.secondary} type="button" disabled={saving} onClick={() => setLines(current => [...current, { key: Math.max(...current.map(l => l.key)) + 1, kind: "product", itemId: "", quantity: "", price: "" }])}>＋ Agregar artículo</button><p className={styles.caption}>Los paquetes con surtido se confirman desde Pedidos de E-commerce para asignar sus variantes. Cantidades de calcetines en pares, no en tripares. Si dejas el precio vacío se usa el precio configurado; si lo escribes, se cobra ese precio en lugar del configurado.</p><label className={styles.testToggle}><input type="checkbox" checked={isTest} disabled={saving} onChange={e => setIsTest(e.target.checked)} /><span><b>Es prueba</b><small>Registra la venta sin descontar inventario. No cuenta en reportes ni en el dinero del negocio.</small></span></label><button type="submit" disabled={saving}>{saving ? "Registrando…" : isTest ? "Registrar venta de prueba" : "Confirmar y registrar venta"}</button></>}
   </form>;
 }
 
@@ -172,11 +175,16 @@ function DailyExpenseForm({ date, onDate, onSaved }: { date: string; onDate: (da
 
 function SalesReport() {
   const [range, setRange] = useState(salesRange("day")); const [data, setData] = useState<Summary | null>(null);
+  const [breakdown, setBreakdown] = useState<Breakdown | null>(null);
   const [revision, setRevision] = useState(0); const [error, setError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
-    queueMicrotask(() => { if (!controller.signal.aborted) { setData(null); setError(""); } });
-    controlRequest<Summary>(`/sales/report?${new URLSearchParams(range)}`, { signal: controller.signal }).then(result => { if (!controller.signal.aborted) setData(result); }).catch(err => { if (!controller.signal.aborted) setError(message(err)); });
+    queueMicrotask(() => { if (!controller.signal.aborted) { setData(null); setBreakdown(null); setError(""); } });
+    const query = new URLSearchParams(range);
+    Promise.all([
+      controlRequest<Summary>(`/sales/report?${query}`, { signal: controller.signal }),
+      controlRequest<Breakdown>(`/sales/report/products?${query}`, { signal: controller.signal }),
+    ]).then(([result, products]) => { if (!controller.signal.aborted) { setData(result); setBreakdown(products); } }).catch(err => { if (!controller.signal.aborted) setError(message(err)); });
     return () => controller.abort();
   }, [range, revision]);
   return <div className={styles.section}><h3>Reporte de resultados</h3><p>Ingreso bruto − costo de mercancía vendida − anuncios − impuestos estimados = ganancia neta estimada.</p><PeriodFilters value={range} onApply={setRange} />
@@ -186,6 +194,28 @@ function SalesReport() {
       <article className={styles.net}><span>Ganancia neta estimada</span><strong>{data.netProfit == null ? "Pendiente" : money(data.netProfit)}</strong><small>{data.netProfit == null ? "Completa los costos faltantes para obtenerla" : "Resultado bajo la fórmula indicada"}</small></article>
     </div><div className={styles.result}><span>Resultado antes de impuestos estimados</span><strong>{money(data.profitBeforeTaxes)}</strong></div>
       {data.missingCostLines > 0 && <p role="alert" className={styles.error}>Hay {data.missingCostLines} partidas sin costo histórico. La reinversión mostrada es parcial; no se calcula ganancia neta.</p>}
+      {breakdown && <ProductBreakdownTable breakdown={breakdown} />}
       <p className={styles.caption}>Incluye pedidos pagados de ecommerce, por fecha de pago, sin duplicar ventas ni descontar stock otra vez. Excluye pruebas, cotizaciones y pedidos pendientes. Los pedidos anteriores requieren conciliación antes de incorporarse; si faltan costos, la ganancia queda pendiente. Ingresos de mercancía sin sumar envío ni añadir IVA otra vez. Una solicitud de reembolso no equivale a dinero devuelto. Estimación operativa: no calcula el IVA neto a pagar, comisiones de cobro ni otros gastos. No constituye una declaración fiscal.</p></>}
   </div>;
+}
+
+/** Lo vendido por producto en el periodo, con su inversión, IVA y ganancia. */
+function ProductBreakdownTable({ breakdown }: { breakdown: Breakdown }) {
+  const pairs = (value: number) => new Intl.NumberFormat("es-MX").format(value);
+  const cells = (line: ProductLine) => <>
+    <td className={styles.num}>{pairs(line.pairs)}</td>
+    <td className={styles.num}>{money(line.revenue)}</td>
+    <td className={styles.num}>{money(line.cost)}</td>
+    <td className={styles.num} title={`IVA de la venta ${money(line.vatCollected)} − IVA de compras facturadas ${money(line.vatCreditable)}`}>{money(line.vat)}</td>
+    <td className={`${styles.num} ${line.profit < 0 ? styles.loss : styles.gain}`}>{money(line.profit)}</td>
+  </>;
+  return <section className={styles.breakdown} aria-label="Desglose por producto">
+    <h4>Desglose por producto</h4>
+    {breakdown.lines.length === 0 ? <p className={styles.empty}>No se vendieron productos en este periodo.</p> : <div className={styles.tableScroll}><table>
+      <thead><tr><th scope="col">Producto</th><th scope="col" className={styles.num}>Pares</th><th scope="col" className={styles.num}>Venta</th><th scope="col" className={styles.num}>Inversión</th><th scope="col" className={styles.num}>IVA</th><th scope="col" className={styles.num}>Ganancia</th></tr></thead>
+      <tbody>{breakdown.lines.map(line => <tr key={line.productId ?? line.product}><th scope="row"><b>{line.product}</b>{line.category && <small>{line.category}</small>}{line.missingLines > 0 && <small className={styles.warn}>{line.missingLines} partida{line.missingLines === 1 ? "" : "s"} sin costo o precio</small>}</th>{cells(line)}</tr>)}</tbody>
+      <tfoot><tr><th scope="row">Total</th>{cells(breakdown.totals)}</tr></tfoot>
+    </table></div>}
+    <p className={styles.caption}>Venta: precio cobrado con IVA incluido. Inversión: costo de compra de los pares vendidos (FIFO). IVA: el IVA incluido en la venta menos el IVA de las compras facturadas de esos pares. Ganancia = venta − inversión − IVA, antes de ISR y anuncios. Sin ventas de prueba ni anuladas.</p>
+  </section>;
 }

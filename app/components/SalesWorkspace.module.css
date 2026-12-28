@@ -72,3 +72,24 @@
 
 .optional { color: var(--muted); font-size: 12px; font-weight: 400; }
 .manualLine input[aria-invalid="true"] { border-color: var(--app-danger); box-shadow: 0 0 0 2px var(--app-danger-soft); }
+
+/* «Es prueba» al registrar una venta manual */
+.testToggle { display: flex !important; align-items: flex-start; gap: 10px; padding: 14px; border: 1px dashed var(--app-border-strong); border-radius: 12px; background: var(--app-subtle); cursor: pointer; font-size: 14px; }
+.workspace .testToggle input { width: 20px; height: 20px; flex: 0 0 auto; margin: 1px 0 0; padding: 0; }
+.testToggle small { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.testBadge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #fff4d6; color: #8a5a00; font-size: 11px; font-style: normal; font-weight: 700; letter-spacing: .04em; vertical-align: middle; }
+
+/* Reporte: desglose por producto */
+.breakdown { display: grid; gap: 10px; }
+.breakdown h4 { margin: 8px 0 0; font-size: 16px; }
+.tableScroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.breakdown table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 14px; }
+.breakdown th, .breakdown td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.breakdown thead th { background: var(--app-subtle); color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.breakdown tbody th b { display: block; }
+.breakdown tbody th small { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.breakdown tfoot th, .breakdown tfoot td { border-bottom: 0; background: var(--app-subtle); font-weight: 800; }
+.num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gain { color: var(--green); font-weight: 700; }
+.loss { color: #b42332; font-weight: 700; }
+.breakdown .warn { color: #8f3227 !important; }
