@@ -31,7 +31,7 @@ export function controlResources(tab: string): ControlResource[] {
     case "weights": case "price-list": case "prices": case "bundles": return ["products"];
     case "sales": return []; // SalesWorkspace loads only the opened subtab.
     case "purchases": return ["products"]; // PurchasesWorkspace pagina su propio historial.
-    case "reports": return ["report"];
+    case "reports": return []; // ProfitReport carga su propio desglose (reales o pruebas).
     default: return [];
   }
 }

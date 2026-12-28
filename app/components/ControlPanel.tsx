@@ -7,6 +7,7 @@ import { controlApi, controlRequest, controlSession, loginControl } from "../lib
 import type { Chat, EntrepreneurPackage } from "../lib/types";
 import { PriceRulesPanel } from "./PriceRulesPanel";
 import { PriceListPanel } from "./PriceListPanel";
+import { ProfitReport } from "./ProfitReport";
 import { BundleConfiguration } from "./BundleConfiguration";
 import { SalesWorkspace } from "./SalesWorkspace";
 import { ProductWeightEditor } from "./ProductWeightEditor";
@@ -72,10 +73,6 @@ export type ControlTab =
   | "purchases"
   | "reports";
 
-const money = (value?: number) =>
-  new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(
-    Number(value || 0),
-  );
 const monthStart = () =>
   new Date(new Date().getFullYear(), new Date().getMonth(), 1)
     .toISOString()
@@ -123,9 +120,9 @@ export function ControlPanel({
   const [productMode, setProductMode] = useState<"single" | "variants">("single");
   const [variantPrefill, setVariantPrefill] = useState<VariantPrefill | null>(null);
   const [variantRevision, setVariantRevision] = useState(0);
-  const [report, setReport] = useState<Report[]>([]);
-  const [start, setStart] = useState(monthStart());
-  const [end, setEnd] = useState(today());
+  const [, setReport] = useState<Report[]>([]);
+  const [start] = useState(monthStart());
+  const [end] = useState(today());
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
   const [customerDraft, setCustomerDraft] = useState({
@@ -902,40 +899,7 @@ export function ControlPanel({
       {tab === "bundles" && <BundleConfiguration products={products} packages={entrepreneurPackages} onCreateImageSet={onCreateBundleImageSet} onUploadImage={onUploadBundleImage} onProductsChanged={async()=>setProducts(await controlRequest<Product[]>("/products/all"))} />}
       {tab === "sales" && <SalesWorkspace />}
       {tab === "purchases" && <PurchasesWorkspace products={products} colors={colors} models={models} onInventoryChanged={async () => setProducts(await controlRequest<Product[]>("/products/all"))} />}
-      {tab === "reports" && (
-        <section className="control-table">
-          <div className="report-controls">
-            <h2>Utilidad por producto</h2>
-            <label>
-              Inicio
-              <input
-                type="date"
-                value={start}
-                onChange={(event) => setStart(event.target.value)}
-              />
-            </label>
-            <label>
-              Fin
-              <input
-                type="date"
-                value={end}
-                onChange={(event) => setEnd(event.target.value)}
-              />
-            </label>
-            <button type="button" onClick={() => void load()}>
-              Consultar
-            </button>
-          </div>
-          {report.map((item) => (
-            <div key={item.productId}>
-              <strong>{item.productName}</strong>
-              <span>{item.totalQuantity} vendidos</span>
-              <span>Ventas: {money(item.totalSales)}</span>
-              <b>Utilidad: {money(item.totalNetProfit)}</b>
-            </div>
-          ))}
-        </section>
-      )}
+      {tab === "reports" && <ProfitReport />}
     </section>
   );
 }
