@@ -37,3 +37,11 @@ test("precio manual: vacío usa el configurado; acepta pesos con comas", async (
   assert.equal(manualPrice("abc"), undefined);
   assert.equal(manualPrice("20000000"), undefined);
 });
+
+test("canal de venta: Merlyn Seller por defecto, Marketplace y Mercado Libre", async () => {
+  const { saleChannel, SALE_CHANNELS } = await import("../app/lib/sales-workspace.ts");
+  assert.deepEqual(SALE_CHANNELS.map(([value]) => value), ["MERLYN_SELLER", "MARKETPLACE", "MERCADO_LIBRE"]);
+  assert.equal(saleChannel(null), "Merlyn Seller");
+  assert.equal(saleChannel("MARKETPLACE"), "Marketplace");
+  assert.equal(saleChannel("MERCADO_LIBRE"), "Mercado Libre");
+});

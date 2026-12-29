@@ -30,6 +30,13 @@ export function saleProductName(product?: SaleProduct | null): string {
   return [product?.name, product?.category?.name, product?.gender].filter(Boolean).join(" · ") || "Producto";
 }
 
+/** Canales de venta para rastrear ventas de otros lugares (cada uno con sus precios). */
+export const SALE_CHANNELS = [["MERLYN_SELLER", "Merlyn Seller"], ["MARKETPLACE", "Marketplace"], ["MERCADO_LIBRE", "Mercado Libre"]] as const;
+export type SaleChannel = typeof SALE_CHANNELS[number][0];
+export function saleChannel(channel?: string | null): string {
+  return SALE_CHANNELS.find(([value]) => value === (channel || "MERLYN_SELLER"))?.[1] || "Merlyn Seller";
+}
+
 export function saleSource(source?: string | null): string {
   return ({ CHAT: "Chat", MANUAL: "Manual", STORE: "Tienda" } as Record<string, string>)[source || ""] || "Sin origen registrado";
 }

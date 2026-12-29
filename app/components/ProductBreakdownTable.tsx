@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { saleSource } from "../lib/sales-workspace";
+import { saleChannel, saleSource } from "../lib/sales-workspace";
 import styles from "./SalesWorkspace.module.css";
 
 export type ProductLine = { productId: number | null; product: string; category: string | null; pairs: number; revenue: number; cost: number; vatCollected: number; vatCreditable: number; vat: number; profit: number; missingLines: number };
-export type SaleGroup = { saleId: number; saleDate: string | null; source: string | null; customer: string | null; lines: ProductLine[]; totals: ProductLine };
+export type SaleGroup = { saleId: number; saleDate: string | null; source: string | null; channel?: string | null; customer: string | null; lines: ProductLine[]; totals: ProductLine };
 export type Breakdown = { start: string; end: string; sales?: SaleGroup[]; lines: ProductLine[]; totals: ProductLine };
 
 const money = (value: number | string) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(value));
@@ -42,7 +42,7 @@ export function ProductBreakdownTable({ breakdown, onlyTests }: { breakdown: Bre
     {breakdown.lines.length === 0 ? <p className={styles.empty}>No se vendieron productos en este periodo.</p> : <div className={styles.tableScroll}><table>
       <thead><tr><th scope="col">{bySale ? "Venta / producto" : "Producto"}</th><th scope="col" className={styles.num}>Pares</th><th scope="col" className={styles.num}>Venta</th><th scope="col" className={styles.num}>Inversión</th><th scope="col" className={styles.num}>IVA</th><th scope="col" className={styles.num}>Ganancia</th></tr></thead>
       {bySale ? sales.map(sale => <tbody key={sale.saleId} className={styles.saleGroup}>
-        <tr className={styles.saleHeader}><th scope="colgroup" colSpan={6}><b>Venta #{sale.saleId}</b><span>{sale.customer || "Sin cliente"} · {when(sale.saleDate)} · {saleSource(sale.source)}</span></th></tr>
+        <tr className={styles.saleHeader}><th scope="colgroup" colSpan={6}><b>Venta #{sale.saleId}</b><span>{sale.customer || "Sin cliente"} · {when(sale.saleDate)} · {saleSource(sale.source)} · {saleChannel(sale.channel)}</span></th></tr>
         {sale.lines.map(line => <ProductRow key={line.productId ?? line.product} line={line} />)}
         <tr className={styles.saleTotal}><th scope="row">Total venta #{sale.saleId}</th><Cells line={sale.totals} /></tr>
       </tbody>) : <tbody>{breakdown.lines.map(line => <ProductRow key={line.productId ?? line.product} line={line} />)}</tbody>}

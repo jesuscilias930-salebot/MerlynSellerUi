@@ -104,3 +104,9 @@
 .saleGroup tr:not(.saleHeader):not(.saleTotal) th { padding-left: 28px; }
 .saleTotal th, .saleTotal td { background: var(--app-subtle); font-weight: 700; border-bottom: 2px solid var(--app-border-strong); }
 .retailBadge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #e7f0ff; color: #1d4f9a; font-size: 11px; font-style: normal; font-weight: 700; letter-spacing: .04em; vertical-align: middle; }
+.channelBadge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #f1e8ff; color: #5b2a9a; font-size: 11px; font-style: normal; font-weight: 700; letter-spacing: .04em; vertical-align: middle; }
+.channels { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.channels legend { padding: 0 6px; font-size: 13px; font-weight: 700; }
+.channels label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.workspace .channels input { width: 20px; height: 20px; margin: 0; padding: 0; flex: 0 0 auto; }
+.channels small { flex-basis: 100%; color: var(--muted); font-size: 12px; }
