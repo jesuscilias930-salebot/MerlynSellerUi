@@ -9453,3 +9453,13 @@ a.ad-referral:hover { background: #00000014; }
 .sale-lines select { padding: 0 10px; background-color: var(--app-surface, #fff); }
 .sale-lines>div>.danger-link { height: 44px; }
 .sale-lines [role="listbox"] { max-height: 240px; }
+.price-list td.num b { display: block; font-weight: 700; color: var(--ink); }
+.price-list td.num small { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; color: var(--muted); }
+.price-list td.num small.price-list-gain { color: var(--green); }
+.price-list td.num small.price-list-loss { color: var(--app-danger, #b42332); }
+.price-list .price-list-none { color: var(--muted); }
+.price-list-note { margin: 0; color: var(--muted); font-size: 12px; }
+.price-rule-retail { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 10px 0 12px; }
+.price-rule-retail label { display: grid; gap: 4px; font-size: 12px; font-weight: 650; color: var(--muted); }
+.price-rule-retail input { width: 130px; min-height: 38px; padding: 6px 10px; border: 1px solid var(--app-border-strong); border-radius: 9px; font: inherit; }
+.price-rule-retail small { color: var(--muted); font-size: 12px; align-self: center; }

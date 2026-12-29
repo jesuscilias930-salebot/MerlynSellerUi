@@ -12,6 +12,7 @@ type Product = {
   category?: { id?: number | null; name?: string | null } | null;
   gender?: string | null;
   size?: string | null;
+  retailPrice?: number | null;
 };
 
 type PriceRule = {
@@ -29,6 +30,29 @@ type RangeDraft = { ruleName: string; minQuantity: string; maxQuantity: string; 
 const emptyRange = (): RangeDraft => ({ ruleName: "", minQuantity: "", maxQuantity: "", pricePerUnit: "" });
 const productLabel = (product: Product) => `${product.name} - ${product.category?.name || "Sin categoría"} - ${product.gender || "Sin género"}`;
 const money = (value: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(value || 0);
+
+/** Precio de menudeo por par (IVA incluido), aparte de las escalas de mayoreo. */
+function RetailPriceEditor({ product }: { product: Product }) {
+  const [saved, setSaved] = useState<number | null>(product.retailPrice ?? null);
+  const [value, setValue] = useState(product.retailPrice == null ? "" : String(product.retailPrice));
+  const [busy, setBusy] = useState(false); const [error, setError] = useState("");
+  const parsed = value.trim() === "" ? null : Number(value);
+  const valid = parsed === null || (Number.isFinite(parsed) && parsed > 0 && /^\d+(\.\d{1,2})?$/.test(value.trim()));
+  const changed = parsed !== saved;
+  const save = async (event: FormEvent) => {
+    event.preventDefault(); if (!valid || !changed) return;
+    setBusy(true); setError("");
+    try { await controlRequest(`/price-rule/product/${product.id}/retail`, { method: "PUT", body: JSON.stringify({ retailPrice: parsed }) }); setSaved(parsed); }
+    catch (err) { setError(err instanceof Error ? err.message : "No se pudo guardar el precio de menudeo."); }
+    finally { setBusy(false); }
+  };
+  return <form className="price-rule-retail" onSubmit={save}>
+    <label><span>Menudeo por par</span><input inputMode="decimal" value={value} placeholder="Sin precio" aria-invalid={!valid} disabled={busy} onChange={e => setValue(e.target.value)} /></label>
+    <button type="submit" className="plain-button" disabled={busy || !valid || !changed}>{busy ? "Guardando…" : "Guardar"}</button>
+    {saved != null && <small>Tripar: {money(saved * 3)}</small>}
+    {error && <small className="price-rule-error">{error}</small>}
+  </form>;
+}
 
 export function PriceRulesPanel({ products }: { products: Product[] }) {
   const [groups, setGroups] = useState<Record<string, PriceRule[]>>({});
@@ -145,8 +169,8 @@ export function PriceRulesPanel({ products }: { products: Product[] }) {
       </button>;
     })}</div></div>}
     <div className="price-rule-groups">{sortedGroups.map((group) => {
-      const product = group.rules[0]?.productDTO || products.find((item) => item.id === group.productId);
-      return <article key={group.productId}><header><div><p>{product?.category?.name || "Sin categoría"}{product?.gender ? ` · ${product.gender}` : ""}</p><h3>{product?.name || `Producto #${group.productId}`}</h3><small>Stock: {product?.currentStock ?? 0}{(product?.currentStock ?? 0) <= (product?.minStockAlert ?? 0) ? " · Stock bajo" : ""}</small></div><button type="button" className="plain-button" onClick={() => openEditor(String(group.productId), group.rules)}>Editar escalas</button></header><div className="price-rule-cards">{group.rules.map((rule) => <div key={rule.id || `${rule.minQuantity}-${rule.maxQuantity}`}><span>{rule.ruleName || "Escala"}</span><b>{rule.minQuantity} — {rule.maxQuantity} pares</b><strong>{money(rule.pricePerUnit)}</strong><button type="button" className="danger-link" onClick={() => void removeRule(rule)}>Eliminar</button></div>)}</div></article>;
+      const product = products.find((item) => item.id === group.productId) || group.rules[0]?.productDTO;
+      return <article key={group.productId}><header><div><p>{product?.category?.name || "Sin categoría"}{product?.gender ? ` · ${product.gender}` : ""}</p><h3>{product?.name || `Producto #${group.productId}`}</h3><small>Stock: {product?.currentStock ?? 0}{(product?.currentStock ?? 0) <= (product?.minStockAlert ?? 0) ? " · Stock bajo" : ""}</small></div><button type="button" className="plain-button" onClick={() => openEditor(String(group.productId), group.rules)}>Editar escalas</button></header>{product && <RetailPriceEditor key={`retail-${product.id}-${product.retailPrice ?? ""}`} product={product} />}<div className="price-rule-cards">{group.rules.map((rule) => <div key={rule.id || `${rule.minQuantity}-${rule.maxQuantity}`}><span>{rule.ruleName || "Escala"}</span><b>{rule.minQuantity} — {rule.maxQuantity} pares</b><strong>{money(rule.pricePerUnit)}</strong><button type="button" className="danger-link" onClick={() => void removeRule(rule)}>Eliminar</button></div>)}</div></article>;
     })}</div>
     {!loading && sortedGroups.length === 0 && <div className="price-rules-empty"><b>Aún no hay escalas configuradas.</b><span>Selecciona un producto y crea su primera configuración de precios.</span></div>}
   </section>;

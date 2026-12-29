@@ -2,34 +2,51 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { controlRequest } from "../lib/control-api";
-import { buildPriceList, filterPriceList, type PriceListProduct, type PriceListRule } from "../lib/price-list";
+import { buildPriceList, filterPriceList, profitOf, type PriceListProduct, type PriceListRule } from "../lib/price-list";
 
 const money = (value: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(value);
 const pairs = (value: number) => new Intl.NumberFormat("es-MX").format(value);
 
-/** Tabla de consulta: precio por par según la cantidad. Solo lectura; las escalas se editan en «Escalas de precio». */
+function PriceCell({ price, cost, tripar }: { price: number | undefined | null; cost: number | null; tripar?: boolean }) {
+  if (price == null) return <td className="num price-list-none">—</td>;
+  const profit = profitOf(price, cost);
+  return <td className="num">
+    <b>{money(price)}</b>
+    {tripar && <small>Tripar {money(price * 3)}</small>}
+    {profit && <small className={profit.gross < 0 ? "price-list-loss" : "price-list-gain"}>Gan. {money(profit.gross)} · sin IVA {money(profit.net)}</small>}
+  </td>;
+}
+
+/** Tabla de consulta: menudeo y escalas de mayoreo por par, con la ganancia de cada precio. Solo lectura. */
 export function PriceListPanel({ products }: { products: PriceListProduct[] }) {
   const [groups, setGroups] = useState<Record<string, PriceListRule[]>>({});
+  const [costs, setCosts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
 
   const refresh = async () => {
     setLoading(true); setNotice("");
-    try { setGroups((await controlRequest<Record<string, PriceListRule[]>>("/price-rule")) || {}); }
+    try {
+      const [rules, batchCosts] = await Promise.all([
+        controlRequest<Record<string, PriceListRule[]>>("/price-rule"),
+        controlRequest<Record<string, number>>("/price-rule/costs").catch(() => ({} as Record<string, number>)),
+      ]);
+      setGroups(rules || {}); setCosts(batchCosts || {});
+    }
     catch (error) { setNotice(error instanceof Error ? error.message : "No fue posible cargar los precios."); }
     finally { setLoading(false); }
   };
   useEffect(() => { void Promise.resolve().then(refresh); }, []);
 
-  const list = useMemo(() => buildPriceList(products, groups), [products, groups]);
+  const list = useMemo(() => buildPriceList(products, groups, costs), [products, groups, costs]);
   const rows = useMemo(() => filterPriceList(list.rows, query), [list.rows, query]);
   const categories = useMemo(() => [...new Set(rows.map(row => row.category))], [rows]);
-  const span = list.columns.length + 2;
+  const span = list.columns.length + 4;
 
-  return <section className="price-list" aria-label="Lista de precios">
+  return <section className="price-list" aria-label="Tabla de precios">
     <header className="price-rules-header">
-      <div><p>PRECIOS</p><h2>Lista de precios</h2><span>Precio por par, IVA incluido, según los pares que lleve el cliente de cada producto.</span></div>
+      <div><p>PRECIOS</p><h2>Tabla de precios</h2><span>Precio por par con IVA incluido, de menudeo a mayoreo, con la ganancia de cada precio.</span></div>
       <button type="button" className="plain-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Actualizando…" : "↻ Actualizar"}</button>
     </header>
     <label className="price-list-search">
@@ -43,6 +60,8 @@ export function PriceListPanel({ products }: { products: PriceListProduct[] }) {
         <thead>
           <tr>
             <th scope="col">Producto</th>
+            <th scope="col" className="num">Costo</th>
+            <th scope="col" className="num"><small>Público</small>Menudeo</th>
             {list.columns.map(column => <th scope="col" key={column.key} className="num">{column.name && <small>{column.name}</small>}{column.label} pares</th>)}
             <th scope="col" className="num">Existencias</th>
           </tr>
@@ -53,14 +72,18 @@ export function PriceListPanel({ products }: { products: PriceListProduct[] }) {
             <th scope="row">
               <b>{row.label}</b>
               {row.variants.length > 0 && <small>{row.variants.join(" · ")}{row.variants.length > 1 ? " — se suman para la escala" : ""}</small>}
+              {row.tripar && <small>Se vende por tripar (3 pares)</small>}
             </th>
+            <td className="num">{row.cost == null ? <span className="price-list-none">Sin costo</span> : money(row.cost)}</td>
+            <PriceCell price={row.retail} cost={row.cost} tripar={row.tripar} />
             {row.missing
               ? <td colSpan={list.columns.length || 1} className="price-list-missing">Sin escalas de precio</td>
-              : list.columns.map(column => <td key={column.key} className="num">{row.prices[column.key] === undefined ? "—" : money(row.prices[column.key])}</td>)}
+              : list.columns.map(column => <PriceCell key={column.key} price={row.prices[column.key]} cost={row.cost} />)}
             <td className={`num${row.stock ? "" : " price-list-out"}`}>{row.stock ? pairs(row.stock) : "Agotado"}</td>
           </tr>)}
         </tbody>)}
       </table>
     </div>}
+    <p className="price-list-note">Ganancia = precio − costo. Sin IVA = (precio − costo) ÷ 1.16. Costo: lo que costó por par el lote que se vende primero (IVA incluido). Dato interno: no se muestra a clientes.</p>
   </section>;
 }

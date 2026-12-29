@@ -10,7 +10,7 @@ import type { AutocompleteOption } from "../lib/autocomplete";
 import styles from "./SalesWorkspace.module.css";
 import { ProductBreakdownTable, type Breakdown } from "./ProductBreakdownTable";
 
-type Sale = { id: number; testSale?: boolean; saleDate?: string; source?: string; storeOrderId?: string; subtotal: number; customer?: { name?: string; phone?: string }; saleItemDtoList?: { id: number; quantity: number; unitPriceAtSale: number | null; unitCostAtSale?: number | null; product?: SaleProduct; bundle?: { name?: string } }[] };
+type Sale = { id: number; testSale?: boolean; retail?: boolean; saleDate?: string; source?: string; storeOrderId?: string; subtotal: number; customer?: { name?: string; phone?: string }; saleItemDtoList?: { id: number; quantity: number; unitPriceAtSale: number | null; unitCostAtSale?: number | null; product?: SaleProduct; bundle?: { name?: string } }[] };
 type Page = { content: Sale[]; totalElements: number; totalPages: number };
 type Expense = { date: string; advertising: number; notes: string };
 type Summary = { start: string; end: string; saleCount: number; grossIncome: number; reinvestment: number; advertising: number; taxes: number; taxBase: number; taxRate: number; profitBeforeTaxes: number; netProfit: number | null; missingCostLines: number };
@@ -71,7 +71,7 @@ function SalesList({ initialDate }: { initialDate: string }) {
     {busy && <p role="status">Cargando ventas…</p>}{error && <p role="alert" className={styles.error}>{error}</p>}
     {data && data.content.length === 0 && <p className={styles.empty}>No hay ventas registradas con estos filtros.</p>}
     <div className={styles.sales}>{data?.content.map(sale => <details key={sale.id} className={styles.sale}>
-      <summary><span><strong>Venta #{sale.id} · {sale.customer?.name || "Sin cliente"}{sale.testSale && <em className={styles.testBadge}>Prueba</em>}</strong><small>{sale.saleDate ? dateLabel(sale.saleDate) : "Fecha no registrada"} · {saleSource(sale.source)}{sale.testSale ? " · No afectó inventario ni reportes" : ""}</small></span><strong>{money(sale.subtotal)}</strong><span className={styles.view}>Ver detalle</span></summary>
+      <summary><span><strong>Venta #{sale.id} · {sale.customer?.name || "Sin cliente"}{sale.testSale && <em className={styles.testBadge}>Prueba</em>}{sale.retail && <em className={styles.retailBadge}>Menudeo</em>}</strong><small>{sale.saleDate ? dateLabel(sale.saleDate) : "Fecha no registrada"} · {saleSource(sale.source)}{sale.testSale ? " · No afectó inventario ni reportes" : ""}</small></span><strong>{money(sale.subtotal)}</strong><span className={styles.view}>Ver detalle</span></summary>
       <div className={styles.ticket}>{sale.customer?.phone && <p>{sale.customer.phone}</p>}{sale.storeOrderId&&<p>Pedido MS-{sale.storeOrderId} · Registrado sin descontar inventario otra vez.</p>}{sale.saleItemDtoList?.map(item => <div key={item.id} className={styles.line}><span><strong>{saleProductName(item.product)}</strong>{item.bundle?.name && <small>Paquete: {item.bundle.name}</small>}<small>{item.quantity} unidades{item.unitPriceAtSale==null?" · Precio unitario histórico no disponible":` × ${money(item.unitPriceAtSale)}`}</small></span><b>{item.unitPriceAtSale==null?"—":money(item.quantity * Number(item.unitPriceAtSale))}</b></div>)}{sale.storeOrderId&&(!sale.saleItemDtoList?.length||sale.saleItemDtoList.some(item=>item.unitCostAtSale==null))&&<p role="status">El total cobrado está incluido en el reporte. Falta conciliar costos históricos; no se inventan costos ni ganancias para este pedido.</p>}<div className={styles.total}><strong>Total mercancía</strong><strong>{money(sale.subtotal)}</strong></div></div>
     </details>)}</div>
     <div className={styles.pagination}><button type="button" disabled={busy || page === 0} onClick={() => setPage(p => p - 1)}>Anterior</button><span>Página {page + 1} de {Math.max(1, data?.totalPages || 1)}</span><button type="button" disabled={busy || !data || page + 1 >= data.totalPages} onClick={() => setPage(p => p + 1)}>Siguiente</button></div>
@@ -80,7 +80,7 @@ function SalesList({ initialDate }: { initialDate: string }) {
 }
 
 function RegisterSale({ onRegistered }: { onRegistered: (date: string) => void }) {
-  type Product = SaleProduct & { id: number; currentStock: number; size?: string | null };
+  type Product = SaleProduct & { id: number; currentStock: number; size?: string | null; retailPrice?: number | null };
   type Bundle = { id: number; name: string; items?: { assorted?: boolean }[] };
   type Line = { key: number; kind: "product" | "bundle"; itemId: string; quantity: string; price: string };
   const [catalog, setCatalog] = useState<{ customers: { id: number; name: string; phone?: string | null }[]; products: Product[]; bundles: Bundle[] } | null>(null);
@@ -89,6 +89,7 @@ function RegisterSale({ onRegistered }: { onRegistered: (date: string) => void }
   const [error, setError] = useState(""); const [saving, setSaving] = useState(false); const [saved, setSaved] = useState<Sale | null>(null);
   const [revision, setRevision] = useState(0);
   const [isTest, setIsTest] = useState(false);
+  const [isRetail, setIsRetail] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     queueMicrotask(() => { if (!controller.signal.aborted) setError(""); });
@@ -107,9 +108,10 @@ function RegisterSale({ onRegistered }: { onRegistered: (date: string) => void }
   const productOptions = useMemo<AutocompleteOption[]>(() => (catalog?.products || []).map(product => ({
     value: String(product.id),
     label: [saleProductName(product), colors.get(product.id), product.size && `Talla ${product.size}`].filter(Boolean).join(" · "),
-    detail: `${product.currentStock} disponibles · #${product.id}`,
+    detail: `${product.currentStock} disponibles · #${product.id}${isRetail ? product.retailPrice == null ? " · Sin precio de menudeo" : ` · Menudeo ${money(product.retailPrice)}` : ""}`,
     keywords: String(product.id),
-  })), [catalog, colors]);
+    disabled: isRetail && product.retailPrice == null,
+  })), [catalog, colors, isRetail]);
   const customerOptions = useMemo<AutocompleteOption[]>(() => [...(catalog?.customers || [])].sort((a, b) => a.name.localeCompare(b.name, "es")).map(c => ({
     value: String(c.id), label: c.name, detail: c.phone ? `☎ ${c.phone}` : "Sin teléfono", keywords: `${c.phone || ""} ${(c.phone || "").replace(/\D/g, "")}`,
   })), [catalog]);
@@ -123,7 +125,7 @@ function RegisterSale({ onRegistered }: { onRegistered: (date: string) => void }
     // Precio vacío: Control aplica el precio configurado (escala o precio asignado de la caja).
     const priced = (line: Line) => { const price = manualPrice(line.price); return price == null ? {} : { unitPrice: price }; };
     try {
-      const sale = await controlRequest<Sale>("/sales", { method: "POST", body: JSON.stringify({ ...(customer ? { customerId: Number(customer) } : {}), ...(isTest ? { test: true } : {}), saleDate: date, productsSold: lines.filter(l => l.kind === "product").map(l => ({ productId: Number(l.itemId), quantity: Number(l.quantity), ...priced(l) })), bundlesSold: lines.filter(l => l.kind === "bundle").map(l => ({ bundleId: Number(l.itemId), quantity: Number(l.quantity), ...priced(l) })) }) });
+      const sale = await controlRequest<Sale>("/sales", { method: "POST", body: JSON.stringify({ ...(customer ? { customerId: Number(customer) } : {}), ...(isTest ? { test: true } : {}), ...(isRetail ? { retail: true } : {}), saleDate: date, productsSold: lines.filter(l => l.kind === "product").map(l => ({ productId: Number(l.itemId), quantity: Number(l.quantity), ...priced(l) })), bundlesSold: lines.filter(l => l.kind === "bundle").map(l => ({ bundleId: Number(l.itemId), quantity: Number(l.quantity), ...priced(l) })) }) });
       setSaved(sale);
     } catch (err) { setError(message(err)); } finally { setSaving(false); }
   };
@@ -132,7 +134,7 @@ function RegisterSale({ onRegistered }: { onRegistered: (date: string) => void }
     {error && <p className={styles.error} role="alert">{error} {!catalog && <button type="button" onClick={() => setRevision(r => r + 1)}>Reintentar carga</button>}</p>}
     {!catalog ? <p>Cargando clientes y catálogo…</p> : <><div className={styles.filters}><label><span>Cliente <small className={styles.optional}>(opcional)</small></span><Autocomplete disabled={saving} ariaLabel="Cliente" value={customer} onChange={setCustomer} options={customerOptions} placeholder="Escribe nombre o teléfono…" emptyText="Ningún cliente coincide" /></label><label>Fecha de venta<input type="date" required max={salesToday()} value={date} disabled={saving} onChange={e => setDate(e.target.value)} /></label></div>
       <div className={styles.manualLines}>{lines.map((line, index) => <div className={styles.manualLine} key={line.key}><label>Artículo {index + 1}<select disabled={saving} value={line.kind} onChange={e => update(line.key, { kind: e.target.value as Line["kind"], itemId: "" })}><option value="product">Producto individual</option><option value="bundle">Paquete</option></select></label><label>{line.kind === "bundle" ? "Paquete" : "Producto"}<Autocomplete required disabled={saving} ariaLabel={`${line.kind === "bundle" ? "Paquete" : "Producto"} del artículo ${index + 1}`} value={line.itemId} onChange={itemId => update(line.key, { itemId })} options={line.kind === "product" ? productOptions : bundleOptions} placeholder={line.kind === "product" ? "Escribe nombre, color o talla…" : "Escribe el nombre del paquete…"} emptyText={line.kind === "product" ? "Ningún producto coincide" : "Ningún paquete coincide"} /></label><label>{line.kind === "bundle" ? "Cajas" : "Unidades / pares"}<input type="number" required min="1" step="1" inputMode="numeric" disabled={saving} value={line.quantity} onChange={e => update(line.key, { quantity: e.target.value })} /></label><label><span>{line.kind === "bundle" ? "Precio por caja" : "Precio por par"} <small className={styles.optional}>(opcional)</small></span><input type="text" inputMode="decimal" maxLength={14} disabled={saving} value={line.price} placeholder="Precio configurado" aria-invalid={manualPrice(line.price) === undefined} onChange={e => update(line.key, { price: e.target.value })} /></label><button type="button" disabled={saving || lines.length === 1} onClick={() => setLines(current => current.filter(l => l.key !== line.key))} aria-label={`Quitar artículo ${index + 1}`}>Quitar</button></div>)}</div>
-      <button className={styles.secondary} type="button" disabled={saving} onClick={() => setLines(current => [...current, { key: Math.max(...current.map(l => l.key)) + 1, kind: "product", itemId: "", quantity: "", price: "" }])}>＋ Agregar artículo</button><p className={styles.caption}>Los paquetes con surtido se confirman desde Pedidos de E-commerce para asignar sus variantes. Cantidades de calcetines en pares, no en tripares. Si dejas el precio vacío se usa el precio configurado; si lo escribes, se cobra ese precio en lugar del configurado.</p><label className={styles.testToggle}><input type="checkbox" checked={isTest} disabled={saving} onChange={e => setIsTest(e.target.checked)} /><span><b>Es prueba</b><small>Registra la venta sin descontar inventario. No cuenta en reportes ni en el dinero del negocio.</small></span></label><button type="submit" disabled={saving}>{saving ? "Registrando…" : isTest ? "Registrar venta de prueba" : "Confirmar y registrar venta"}</button></>}
+      <button className={styles.secondary} type="button" disabled={saving} onClick={() => setLines(current => [...current, { key: Math.max(...current.map(l => l.key)) + 1, kind: "product", itemId: "", quantity: "", price: "" }])}>＋ Agregar artículo</button><p className={styles.caption}>Los paquetes con surtido se confirman desde Pedidos de E-commerce para asignar sus variantes. Cantidades de calcetines en pares, no en tripares. Si dejas el precio vacío se usa el precio configurado; si lo escribes, se cobra ese precio en lugar del configurado.</p><label className={styles.testToggle}><input type="checkbox" checked={isRetail} disabled={saving} onChange={e => setIsRetail(e.target.checked)} /><span><b>Menudeo</b><small>Cobra cada producto a su precio de menudeo por par (venta al público), sin escalas ni mínimo de pares. Los paquetes conservan su precio.</small></span></label><label className={styles.testToggle}><input type="checkbox" checked={isTest} disabled={saving} onChange={e => setIsTest(e.target.checked)} /><span><b>Es prueba</b><small>Registra la venta sin descontar inventario. No cuenta en reportes ni en el dinero del negocio.</small></span></label><button type="submit" disabled={saving}>{saving ? "Registrando…" : isTest ? "Registrar venta de prueba" : "Confirmar y registrar venta"}</button></>}
   </form>;
 }
 

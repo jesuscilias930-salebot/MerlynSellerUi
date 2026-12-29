@@ -46,3 +46,24 @@ test('nombre de escala solo si todos coinciden, filtro sin acentos y etiqueta de
   assert.equal(rangeLabel(24, 50), '24–50');
   assert.equal(rangeLabel(301, 999999), '301+');
 });
+
+test('menudeo, costo y ganancias; tripar en deportivos; separa del grupo si cambia el costo', async () => {
+  const { buildPriceList: build, profitOf } = await import('../app/lib/price-list.ts');
+  const products = [
+    { id: 1, name: 'Caricatura con licencia · Dama', pricingGroup: 'cari', retailPrice: 16.8, category: cat('Caricatura y diseño') },
+    { id: 2, name: 'Caricatura con licencia · Caballero', pricingGroup: 'cari', retailPrice: 16.8, category: cat('Caricatura y diseño') },
+    { id: 3, name: 'Disney niño N3', pricingGroup: 'cari', retailPrice: 16.89, category: cat('Caricatura y diseño') },
+    { id: 4, name: 'Tin deportivo', retailPrice: 17.34, category: cat('Deportivo') },
+  ];
+  const groups = { 1: scale(1, [8.2, 7.8, 7.4, 7]), 2: scale(2, [8.2, 7.8, 7.4, 7]), 3: scale(3, [8.2, 7.8, 7.4, 7]), 4: scale(4, [8.3, 7.9, 7.5, 7.2]) };
+  const { rows } = build(products, groups, { 1: 5.6, 2: 5.6, 3: 5.6278, 4: 5.78 });
+  assert.equal(rows.length, 3);
+  const cari = rows.find(r => r.label === 'Caricatura con licencia');
+  assert.equal(cari.retail, 16.8); assert.equal(cari.cost, 5.6); assert.equal(cari.tripar, false);
+  assert.deepEqual(profitOf(cari.retail, cari.cost), { gross: 11.2, net: 9.66 });
+  assert.deepEqual(profitOf(16.89, 5.63), { gross: 11.26, net: 9.71 });
+  const tin = rows.find(r => r.label === 'Tin deportivo');
+  assert.equal(tin.tripar, true);
+  assert.deepEqual(profitOf(tin.retail, tin.cost), { gross: 11.56, net: 9.97 });
+  assert.equal(profitOf(null, 5), null);
+});

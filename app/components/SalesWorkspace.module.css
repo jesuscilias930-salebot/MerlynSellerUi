@@ -103,3 +103,4 @@
 .saleHeader th span { color: var(--muted); font-size: 13px; font-weight: 500; }
 .saleGroup tr:not(.saleHeader):not(.saleTotal) th { padding-left: 28px; }
 .saleTotal th, .saleTotal td { background: var(--app-subtle); font-weight: 700; border-bottom: 2px solid var(--app-border-strong); }
+.retailBadge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #e7f0ff; color: #1d4f9a; font-size: 11px; font-style: normal; font-weight: 700; letter-spacing: .04em; vertical-align: middle; }

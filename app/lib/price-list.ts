@@ -7,6 +7,7 @@ export type PriceListProduct = {
   currentStock?: number | null;
   gender?: string | null;
   pricingGroup?: string | null;
+  retailPrice?: number | null;
   category?: { id?: number | null; name?: string | null } | null;
 };
 export type PriceListRule = { productId: number; ruleName?: string | null; minQuantity: number; maxQuantity: number; pricePerUnit: number };
@@ -19,7 +20,14 @@ export type PriceListRow = {
   stock: number;
   prices: Record<string, number>;
   missing: boolean;
+  /** Precio de menudeo por par (IVA incluido); null si no tiene. */
+  retail: number | null;
+  /** Costo interno por par del lote que se vende primero; null si no hay existencias con costo. */
+  cost: number | null;
+  /** Deportivos y licra se venden por tripar (3 pares). */
+  tripar: boolean;
 };
+export type Profit = { gross: number; net: number };
 export type PriceList = { columns: PriceListColumn[]; rows: PriceListRow[] };
 
 /** Rango en pares: 301 o más se muestra «301+». */
@@ -27,9 +35,20 @@ export const rangeLabel = (min: number, max: number) => max >= 99999 ? `${min}+`
 const rangeKey = (min: number, max: number) => `${min}-${max}`;
 const capitalize = (value: string) => value ? value[0].toLocaleUpperCase("es-MX") + value.slice(1) : value;
 const prefixOf = (name: string) => name.includes(" · ") ? name.slice(0, name.indexOf(" · ")).trim() : null;
+const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+const plainText = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/** Igual que Control: las categorías deportivas o de licra se venden por tripar. */
+export const soldByTripar = (product: PriceListProduct) => /deport|licra/.test(plainText(product.category?.name || ""));
+/** Ganancia por par: bruta = precio − costo; sin IVA = (precio − costo) ÷ 1.16. Precio y costo con IVA. */
+export function profitOf(price: number | null | undefined, cost: number | null | undefined): Profit | null {
+  if (price == null || cost == null || !Number.isFinite(price) || !Number.isFinite(cost)) return null;
+  const gross = price - cost;
+  return { gross: round2(gross), net: round2(gross / 1.16) };
+}
 const signature = (rules: PriceListRule[]) => rules.map(rule => `${rule.minQuantity}:${rule.maxQuantity}:${Number(rule.pricePerUnit)}`).sort().join("|");
 
-export function buildPriceList(products: PriceListProduct[], groups: Record<string, PriceListRule[]>): PriceList {
+export function buildPriceList(products: PriceListProduct[], groups: Record<string, PriceListRule[]>, costs: Record<string, number> = {}): PriceList {
+  const costOf = (id: number) => { const value = costs[String(id)]; return value == null || !Number.isFinite(Number(value)) ? null : Number(value); };
   const rulesOf = (id: number) => [...(groups[String(id)] || [])].sort((a, b) => a.minQuantity - b.minQuantity);
 
   // Columnas: todos los rangos usados; el nombre (E1, E2…) solo si todos los productos lo llaman igual.
@@ -48,7 +67,9 @@ export function buildPriceList(products: PriceListProduct[], groups: Record<stri
   for (const product of products) {
     const rules = rulesOf(product.id);
     const group = (product.pricingGroup || "").trim().toLowerCase();
-    const key = group && rules.length ? `group:${group}:${signature(rules)}` : `product:${product.id}`;
+    // Juntos solo si además comparten precio de menudeo y costo: así la ganancia mostrada es la de todos.
+    const extra = `${product.retailPrice ?? ""}:${costOf(product.id) == null ? "" : round2(costOf(product.id) as number)}`;
+    const key = group && rules.length ? `group:${group}:${signature(rules)}:${extra}` : `product:${product.id}`;
     buckets.set(key, [...(buckets.get(key) || []), product]);
   }
 
@@ -66,6 +87,9 @@ export function buildPriceList(products: PriceListProduct[], groups: Record<stri
       stock: items.reduce((sum, item) => sum + Math.max(0, Number(item.currentStock) || 0), 0),
       prices: Object.fromEntries(rules.map(rule => [rangeKey(rule.minQuantity, rule.maxQuantity), Number(rule.pricePerUnit)])),
       missing: rules.length === 0,
+      retail: first.retailPrice == null ? null : Number(first.retailPrice),
+      cost: costOf(first.id),
+      tripar: soldByTripar(first),
     };
   }).sort((a, b) => a.category.localeCompare(b.category, "es") || a.label.localeCompare(b.label, "es"));
 
