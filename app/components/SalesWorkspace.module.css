@@ -94,3 +94,12 @@
 .loss { color: #b42332; font-weight: 700; }
 .breakdown .warn { color: #8f3227 !important; }
 .testNotice { margin: 0 !important; padding: 12px 14px; border-left: 3px solid #d59a00; border-radius: 8px; background: #fff8e6; color: #6b4700; font-size: 14px; }
+.breakdownHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.viewSwitch { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--app-subtle); }
+.workspace .viewSwitch button, .viewSwitch button { padding: 6px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 650; cursor: pointer; }
+.workspace .viewSwitch button[aria-checked="true"], .viewSwitch button[aria-checked="true"] { background: var(--app-surface); color: var(--green); box-shadow: 0 1px 2px #1f293322; }
+.saleHeader th { background: var(--mint, #e6f4ee); color: var(--ink); }
+.saleHeader th b { margin-right: 10px; color: var(--green); }
+.saleHeader th span { color: var(--muted); font-size: 13px; font-weight: 500; }
+.saleGroup tr:not(.saleHeader):not(.saleTotal) th { padding-left: 28px; }
+.saleTotal th, .saleTotal td { background: var(--app-subtle); font-weight: 700; border-bottom: 2px solid var(--app-border-strong); }
